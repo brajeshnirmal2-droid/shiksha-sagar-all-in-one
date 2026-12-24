@@ -59,11 +59,11 @@ export async function fetchSettings(): Promise<{ settings: SchoolSettings; sourc
   try {
     const { data, error } = await supabase
       .from('receipts')
-      .select('fees_paid_months')
+      .select('months')
       .eq('bill_no', SETTINGS_BILL_NO)
       .limit(1)
       .maybeSingle();
-    const parsed = parseMarkerMonths(data?.fees_paid_months);
+    const parsed = parseMarkerMonths(data?.months);
     if (!error && parsed) {
       saveLocalSettings(parsed);
       return { settings: parsed, source: 'cloud' };
@@ -82,7 +82,7 @@ export async function persistSettings(s: SchoolSettings): Promise<{ ok: boolean;
   try {
     const { data, error } = await supabase
       .from('receipts')
-      .select('bill_no')
+      .select('id')
       .eq('bill_no', SETTINGS_BILL_NO)
       .limit(1)
       .maybeSingle();
@@ -90,21 +90,21 @@ export async function persistSettings(s: SchoolSettings): Promise<{ ok: boolean;
     if (data) {
       const { error: updateError } = await supabase
         .from('receipts')
-        .update({ fees_paid_months: monthsValue })
-        .eq('bill_no', SETTINGS_BILL_NO);
+        .update({ months: monthsValue })
+        .eq('id', (data as unknown as { id: string }).id);
       return { ok: true, cloud: !updateError };
     }
     const { error: insertError } = await supabase.from('receipts').insert({
       bill_no: SETTINGS_BILL_NO,
-      date: '1970-01-01',
+      bill_date: '1970-01-01',
       student_name: '__SETTINGS__',
-      class: '',
+      standard: '',
       guardian_name: '',
-      fees_paid_months: monthsValue,
-      payment_mode: 'Cash',
+      months: monthsValue,
+      payment_mode: 'cash',
       amount_paid: 0,
       remaining_dues: 0,
-      pending_dues_months: '',
+      due_months: '',
       total_amount: 0,
     });
     return { ok: true, cloud: !insertError };

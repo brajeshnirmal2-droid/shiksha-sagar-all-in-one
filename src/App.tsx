@@ -3,6 +3,7 @@ import { FilePlus, LayoutDashboard, School, Loader2, LogOut, Wifi, WifiOff, Sett
 import { type Receipt, type Role, liveRowToReceipt, receiptInputToLive } from '@/types/receipt';
 import { supabase } from '@/lib/supabase';
 import { SETTINGS_BILL_NO } from '@/lib/settings';
+import { SYNC_BILL_NO } from '@/lib/attendance';
 import { computeStudents } from '@/lib/students';
 import ReceiptForm from '@/components/ReceiptForm';
 import Dashboard from '@/components/Dashboard';
@@ -42,6 +43,7 @@ export default function App() {
       .from('receipts')
       .select('*')
       .neq('bill_no', SETTINGS_BILL_NO)
+      .neq('bill_no', SYNC_BILL_NO)
       .order('created_at', { ascending: false });
     if (error) {
       setLoadError(error.message);
@@ -62,7 +64,7 @@ export default function App() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'receipts' }, (payload) => {
         if (payload.eventType === 'INSERT') {
           const raw = payload.new as Parameters<typeof liveRowToReceipt>[0];
-          if (raw.bill_no === SETTINGS_BILL_NO) return;
+          if (raw.bill_no === SETTINGS_BILL_NO || raw.bill_no === SYNC_BILL_NO) return;
           const mapped = liveRowToReceipt(raw);
           setReceipts((prev) => {
             if (prev.some((r) => r.id === mapped.id)) return prev;
@@ -70,7 +72,7 @@ export default function App() {
           });
         } else if (payload.eventType === 'UPDATE') {
           const raw = payload.new as Parameters<typeof liveRowToReceipt>[0];
-          if (raw.bill_no === SETTINGS_BILL_NO) return;
+          if (raw.bill_no === SETTINGS_BILL_NO || raw.bill_no === SYNC_BILL_NO) return;
           const mapped = liveRowToReceipt(raw);
           setReceipts((prev) => prev.map((r) => (r.id === mapped.id ? mapped : r)));
         } else if (payload.eventType === 'DELETE') {
