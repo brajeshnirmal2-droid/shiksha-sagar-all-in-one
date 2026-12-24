@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { FilePlus, LayoutDashboard, School, Loader2, LogOut, Wifi, WifiOff, Settings, AlertTriangle, CalendarCheck2 } from 'lucide-react';
 import { type Receipt, type Role, liveRowToReceipt, receiptInputToLive } from '@/types/receipt';
 import { supabase } from '@/lib/supabase';

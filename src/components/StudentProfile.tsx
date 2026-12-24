@@ -4,7 +4,7 @@ import {
   CreditCard, Receipt as ReceiptIcon, CalendarCheck2, IndianRupee, Loader2, Phone, CalendarDays,
 } from 'lucide-react';
 import { type Receipt, formatCurrency, formatDate, MONTHS } from '@/types/receipt';
-import { duesOf, duesReminderMessage, whatsappUrl, type StudentSummary } from '@/lib/students';
+import { duesOf, duesReminderMessage, type StudentSummary } from '@/lib/students';
 import {
   type StudentAttendance, fetchStudentAttendance, fetchStudents, attendanceStats, whatsappUrl as attWhatsappUrl,
 } from '@/lib/attendance';
@@ -333,7 +333,7 @@ export default function StudentProfile({ student, onBack }: Props) {
         {/* WhatsApp reminder */}
         <div className="flex flex-col sm:flex-row gap-2 pb-6">
           <a
-            href={whatsappUrl(duesReminderMessage(student), guardianMobile)}
+            href={attWhatsappUrl(duesReminderMessage(student), guardianMobile)}
             target="_blank"
             rel="noreferrer"
             className="flex-1 flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-3 rounded-xl transition"
