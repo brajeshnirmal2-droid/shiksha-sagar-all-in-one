@@ -1,0 +1,566 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  CalendarDays, UserCheck, Lock, Unlock, Loader2, CheckCircle2, AlertCircle,
+  NotebookPen, Users, Share2, Pencil, Trash2, Plus, Save, X, Search, Phone,
+} from 'lucide-react';
+import { type Role, STANDARDS, formatDate } from '@/types/receipt';
+import {
+  type StudentRecord, type TeacherAttendance, type StudentAttendance,
+  type AttendanceStatus, fetchStudents, upsertStudent, deleteStudent,
+  fetchTeacherAttendance, saveTeacherAttendance, fetchStudentAttendance,
+  saveStudentAttendance, attendanceAlertMessage,
+  whatsappUrl,
+} from '@/lib/attendance';
+
+interface Props {
+  role: Role;
+}
+
+interface DraftRow {
+  student_id: string | null;
+  student_name: string;
+  status: AttendanceStatus;
+  guardian_mobile: string;
+  existing_id?: string;
+}
+
+export default function AttendanceTab({ role }: Props) {
+  const isAdmin = role === 'admin';
+  const todayStr = new Date().toISOString().slice(0, 10);
+
+  // Step A state
+  const [attDate, setAttDate] = useState(todayStr);
+  const [klass, setKlass] = useState(STANDARDS[0]);
+  const [teacherName, setTeacherName] = useState('');
+  const [isSubstitute, setIsSubstitute] = useState(false);
+  const [note, setNote] = useState('');
+  const [unlocking, setUnlocking] = useState(false);
+
+  // Step B state
+  const [unlocked, setUnlocked] = useState<TeacherAttendance | null>(null);
+  const [draft, setDraft] = useState<DraftRow[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+
+  // Data
+  const [students, setStudents] = useState<StudentRecord[]>([]);
+  const [history, setHistory] = useState<StudentAttendance[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+
+  // Admin roster editor
+  const [editingStudent, setEditingStudent] = useState<Omit<StudentRecord, 'created_at'> | null>(null);
+  const [showRoster, setShowRoster] = useState(false);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [studentList, tAtt, sAtt] = await Promise.all([
+        fetchStudents(),
+        fetchTeacherAttendance([attDate]),
+        fetchStudentAttendance([attDate]),
+      ]);
+      setStudents(studentList);
+      setHistory(sAtt);
+      const existing = tAtt.find((t) => t.class === klass) || null;
+      setUnlocked(existing);
+      if (existing) {
+        setTeacherName((prev) => prev || existing.teacher_name);
+      }
+      const classStudents = studentList.filter((s) => s.standard === klass);
+      const q = klass;
+      setDraft(
+        classStudents.map((s) => {
+          const existingRow = sAtt.find(
+            (a) => a.class === q && a.student_name.toLowerCase() === s.name.trim().toLowerCase()
+          );
+          return {
+            student_id: s.id,
+            student_name: s.name,
+            status: existingRow ? existingRow.status : 'present',
+            guardian_mobile: s.guardian_mobile,
+            existing_id: existingRow?.id,
+          };
+        })
+      );
+      setSavedAt(existing ? (sAtt.length > 0 ? 'saved' : null) : null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load attendance data.');
+    }
+    setLoading(false);
+  }, [attDate, klass]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  const handleUnlock = async () => {
+    setError('');
+    if (!teacherName.trim()) {
+      setError('Please enter the Teacher Name (who is taking the class).');
+      return;
+    }
+    setUnlocking(true);
+    try {
+      const record = await saveTeacherAttendance({
+        att_date: attDate,
+        class: klass,
+        teacher_name: teacherName,
+        is_substitute: isSubstitute,
+        note: note.trim(),
+      });
+      setUnlocked(record);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save teacher attendance.');
+    }
+    setUnlocking(false);
+  };
+
+  const handleSave = async () => {
+    setError('');
+    if (!unlocked) return;
+    if (draft.length === 0) {
+      setError('No students in this class. Add students to the roster first.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await saveStudentAttendance(
+        draft.map((d) => ({
+          att_date: attDate,
+          class: klass,
+          student_id: d.student_id,
+          student_name: d.student_name,
+          status: d.status,
+          teacher_name: unlocked.teacher_name,
+        }))
+      );
+      setHistory(await fetchStudentAttendance([attDate]));
+      setSavedAt(new Date().toLocaleTimeString('en-IN'));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save attendance.');
+    }
+    setSaving(false);
+  };
+
+  const classHistory = useMemo(
+    () =>
+      history
+        .filter((h) => h.class === klass)
+        .sort((a, b) => b.att_date.localeCompare(a.att_date) || a.student_name.localeCompare(b.student_name)),
+    [history, klass]
+  );
+
+  const filteredDraft = useMemo(() => {
+    const q = search.toLowerCase().trim();
+    if (!q) return draft;
+    return draft.filter(
+      (d) =>
+        d.student_name.toLowerCase().includes(q) ||
+        d.guardian_mobile.includes(q)
+    );
+  }, [draft, search]);
+
+  const presentCount = draft.filter((d) => d.status === 'present').length;
+  const absentCount = draft.length - presentCount;
+
+  const handleSaveStudent = async () => {
+    if (!editingStudent) return;
+    if (!editingStudent.name.trim()) {
+      setError('Student name is required.');
+      return;
+    }
+    setError('');
+    try {
+      await upsertStudent(editingStudent);
+      setEditingStudent(null);
+      setStudents(await fetchStudents());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save student.');
+    }
+  };
+
+  const handleDeleteStudent = async (id: string) => {
+    try {
+      await deleteStudent(id);
+      setStudents(await fetchStudents());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not delete student.');
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700 flex items-center gap-2">
+          <AlertCircle size={16} /> {error}
+        </div>
+      )}
+
+      {/* Step A: Teacher attendance first */}
+      <div className={`bg-white rounded-xl border-2 transition ${unlocked ? 'border-green-300' : 'border-amber-300'} p-4 sm:p-5`}>
+        <div className="flex items-center justify-between gap-2 mb-4">
+          <h2 className="text-base font-semibold text-gray-800 flex items-center gap-2">
+            <UserCheck size={18} className={unlocked ? 'text-green-600' : 'text-amber-600'} />
+            Step A: Teacher Attendance
+          </h2>
+          {unlocked ? (
+            <span className="inline-flex items-center gap-1 bg-green-100 text-green-700 px-2.5 py-1 rounded-full text-xs font-semibold">
+              <Unlock size={12} /> Class Unlocked
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-700 px-2.5 py-1 rounded-full text-xs font-semibold">
+              <Lock size={12} /> Locked
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label className="block text-xs font-medium text-gray-600 mb-1.5">Date</label>
+            <input
+              type="date"
+              value={attDate}
+              onChange={(e) => {
+                setAttDate(e.target.value);
+                setUnlocked(null);
+              }}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-600 mb-1.5">Class</label>
+            <select
+              value={klass}
+              onChange={(e) => {
+                setKlass(e.target.value);
+                setUnlocked(null);
+              }}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm bg-white focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
+            >
+              {STANDARDS.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-600 mb-1.5">Taking Class By (Teacher Name)</label>
+            <input
+              type="text"
+              value={teacherName}
+              onChange={(e) => setTeacherName(e.target.value)}
+              placeholder="e.g. Mrs. Anita Sharma"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
+            />
+          </div>
+        </div>
+
+        <div className="mt-3">
+          <label className="flex items-center gap-2 text-sm text-gray-700">
+            <input
+              type="checkbox"
+              checked={isSubstitute}
+              onChange={(e) => setIsSubstitute(e.target.checked)}
+              className="w-4 h-4 accent-red-600"
+            />
+            Acting as Substitute Teacher
+          </label>
+          {isSubstitute && (
+            <input
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Note: which teacher is absent? (optional)"
+              className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
+            />
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleUnlock}
+          disabled={unlocking}
+          className="mt-4 w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 disabled:bg-red-300 text-white font-semibold px-5 py-3 rounded-xl text-sm transition shadow-sm"
+        >
+          {unlocking ? (
+            <><Loader2 size={16} className="animate-spin" /> Saving...</>
+          ) : unlocked ? (
+            <><CheckCircle2 size={16} /> Teacher Present — Update & Reload Class</>
+          ) : (
+            <><UserCheck size={16} /> Mark Teacher Present & Unlock Class</>
+          )}
+        </button>
+
+        {unlocked && (
+          <p className="mt-2 text-xs text-green-700 flex items-center gap-1.5">
+            <CheckCircle2 size={13} />
+            {unlocked.teacher_name} marked present for Class {klass} on {formatDate(attDate)}
+            {unlocked.is_substitute ? ` (Substitute${unlocked.note ? `: ${unlocked.note}` : ''})` : ''}.
+          </p>
+        )}
+      </div>
+
+      {/* Step B: student attendance */}
+      <div className={`bg-white rounded-xl border p-4 sm:p-5 transition ${unlocked ? 'border-gray-200' : 'border-gray-200 opacity-60'}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 className="text-base font-semibold text-gray-800 flex items-center gap-2">
+            <Users size={18} className="text-red-600" />
+            Step B: Student Attendance — Class {klass}
+          </h2>
+          <div className="flex items-center gap-2 text-xs">
+            <span className="bg-green-100 text-green-700 px-2.5 py-1 rounded-full font-semibold">Present: {presentCount}</span>
+            <span className="bg-red-100 text-red-700 px-2.5 py-1 rounded-full font-semibold">Absent: {absentCount}</span>
+          </div>
+        </div>
+
+        {!unlocked ? (
+          <div className="flex flex-col items-center justify-center py-10 text-center text-gray-400">
+            <Lock size={36} className="mb-3 text-gray-300" />
+            <p className="text-sm font-medium text-gray-500">Student list is locked</p>
+            <p className="text-xs mt-1">Mark the teacher present above to unlock attendance.</p>
+          </div>
+        ) : loading ? (
+          <div className="flex items-center justify-center py-10">
+            <Loader2 size={24} className="text-red-500 animate-spin" />
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-col sm:flex-row gap-2 mb-3">
+              <div className="relative flex-1">
+                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search student..."
+                  className="w-full rounded-lg border border-gray-300 pl-9 pr-3.5 py-2.5 text-sm focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
+                />
+              </div>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setShowRoster((v) => !v)}
+                  className="flex items-center justify-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold px-4 py-2.5 rounded-lg transition"
+                >
+                  <Pencil size={14} /> Manage Students
+                </button>
+              )}
+            </div>
+
+            {isAdmin && showRoster && (
+              <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 mb-4 space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Student Roster (all classes)</p>
+                  <button
+                    type="button"
+                    onClick={() => setEditingStudent({ id: '', name: '', standard: klass, guardian_name: '', guardian_mobile: '' })}
+                    className="flex items-center gap-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition"
+                  >
+                    <Plus size={13} /> Add Student
+                  </button>
+                </div>
+                <div className="max-h-56 overflow-y-auto divide-y divide-gray-100 rounded-lg bg-white border border-gray-100">
+                  {students.map((s) => (
+                    <div key={s.id} className="flex items-center justify-between px-3 py-2 text-sm">
+                      <div className="min-w-0">
+                        <p className="font-medium text-gray-700 truncate">{s.name} <span className="text-xs text-gray-400">({s.standard})</span></p>
+                        <p className="text-xs text-gray-400 truncate">Guardian: {s.guardian_name || '—'} {s.guardian_mobile && `| ${s.guardian_mobile}`}</p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingStudent({ id: s.id, name: s.name, standard: s.standard, guardian_name: s.guardian_name, guardian_mobile: s.guardian_mobile })}
+                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                        >
+                          <Pencil size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteStudent(s.id)}
+                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  {students.length === 0 && (
+                    <p className="text-xs text-gray-400 text-center py-4">No students yet. Use "Add Student".</p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {editingStudent && (
+              <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-semibold text-blue-800">
+                    {editingStudent.id ? 'Edit Student' : 'Add Student'}
+                  </p>
+                  <button type="button" onClick={() => setEditingStudent(null)} className="text-blue-400 hover:text-blue-600">
+                    <X size={16} />
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    value={editingStudent.name}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, name: e.target.value })}
+                    placeholder="Student Name"
+                    className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
+                  />
+                  <select
+                    value={editingStudent.standard}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, standard: e.target.value })}
+                    className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm bg-white focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
+                  >
+                    {STANDARDS.map((s) => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                  <input
+                    type="text"
+                    value={editingStudent.guardian_name}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, guardian_name: e.target.value })}
+                    placeholder="Guardian Name"
+                    className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
+                  />
+                  <input
+                    type="tel"
+                    value={editingStudent.guardian_mobile}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, guardian_mobile: e.target.value })}
+                    placeholder="Guardian Mobile No. (e.g. 91XXXXXXXXXX)"
+                    className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSaveStudent}
+                    className="flex-1 flex items-center justify-center gap-1.5 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition"
+                  >
+                    <Save size={15} /> Save Student
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingStudent(null)}
+                    className="px-4 py-2.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-semibold transition"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              {filteredDraft.map((d) => {
+                const idx = draft.findIndex((x) => x.student_name === d.student_name && x.student_id === d.student_id);
+                const set = (patch: Partial<DraftRow>) => {
+                  setDraft((prev) => prev.map((row, i) => (i === idx ? { ...row, ...patch } : row)));
+                };
+                return (
+                  <div
+                    key={`${d.student_id}-${d.student_name}`}
+                    className={`flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 rounded-xl border px-3 py-2.5 transition ${
+                      d.status === 'present' ? 'bg-green-50/60 border-green-200' : 'bg-red-50/60 border-red-200'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-gray-800 truncate">{d.student_name}</p>
+                      {d.guardian_mobile && (
+                        <p className="text-xs text-gray-400 flex items-center gap-1"><Phone size={10} /> {d.guardian_mobile}</p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => set({ status: 'present' })}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                          d.status === 'present' ? 'bg-green-600 text-white shadow-sm' : 'bg-white text-green-700 border border-green-300 hover:bg-green-50'
+                        }`}
+                      >
+                        P
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => set({ status: 'absent' })}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                          d.status === 'absent' ? 'bg-red-600 text-white shadow-sm' : 'bg-white text-red-700 border border-red-300 hover:bg-red-50'
+                        }`}
+                      >
+                        A
+                      </button>
+                      <a
+                        href={whatsappUrl(
+                          attendanceAlertMessage({
+                            student_name: d.student_name,
+                            class: klass,
+                            status: d.status,
+                            att_date: attDate,
+                          }),
+                          d.guardian_mobile
+                        )}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-2.5 py-2 rounded-lg transition whitespace-nowrap"
+                        title="Send WhatsApp to Guardian"
+                      >
+                        <Share2 size={12} /> <span className="hidden sm:inline">WhatsApp Guardian</span><span className="sm:hidden">WhatsApp</span>
+                      </a>
+                    </div>
+                  </div>
+                );
+              })}
+              {filteredDraft.length === 0 && (
+                <div className="text-center py-8 text-sm text-gray-400">
+                  {search ? 'No student matches your search.' : `No students in Class ${klass}.${isAdmin ? ' Use "Manage Students" to add.' : ' Ask Admin to add students.'}`}
+                </div>
+              )}
+            </div>
+
+            {draft.length > 0 && (
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={saving}
+                className="mt-4 w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 disabled:bg-red-300 text-white font-semibold px-5 py-3 rounded-xl text-sm transition shadow-sm"
+              >
+                {saving ? (
+                  <><Loader2 size={16} className="animate-spin" /> Saving...</>
+                ) : (
+                  <><Save size={16} /> Save Attendance</>
+                )}
+              </button>
+            )}
+            {savedAt && (
+              <p className="mt-2 text-xs text-green-700 flex items-center gap-1.5">
+                <CheckCircle2 size={13} /> Attendance saved ({savedAt}). You can update and save again.
+              </p>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Today's class log */}
+      {unlocked && classHistory.length > 0 && (
+        <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5">
+          <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2 mb-3">
+            <CalendarDays size={15} className="text-red-600" /> Saved Marks — {formatDate(attDate)}, Class {klass}
+          </h3>
+          <div className="flex flex-wrap gap-1.5">
+            {classHistory.map((h) => (
+              <span
+                key={h.id}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${
+                  h.status === 'present' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                }`}
+              >
+                {h.student_name}: {h.status === 'present' ? 'P' : 'A'}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

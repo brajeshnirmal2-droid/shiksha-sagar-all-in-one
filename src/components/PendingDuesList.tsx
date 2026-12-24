@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Wallet, IndianRupee, Share2, User, CheckCheck, Loader2 } from 'lucide-react';
 import { type Receipt, type Role, formatCurrency } from '@/types/receipt';
 import { computeStudents, duesReminderMessage, whatsappUrl, type StudentSummary } from '@/lib/students';
-import StudentProfile from './StudentProfile';
 
 interface Props {
   receipts: Receipt[];
@@ -10,11 +9,11 @@ interface Props {
   onCollectDues: (student: { name: string; standard: string; guardianName: string }) => void;
   onClearDues: (student: StudentSummary) => void;
   clearingName: string | null;
+  onOpenProfile: (name: string, standard: string, guardianName: string) => void;
 }
 
-export default function PendingDuesList({ receipts, role, onCollectDues, onClearDues, clearingName }: Props) {
+export default function PendingDuesList({ receipts, role, onCollectDues, onClearDues, clearingName, onOpenProfile }: Props) {
   const [search, setSearch] = useState('');
-  const [profileName, setProfileName] = useState<string | null>(null);
 
   const studentsWithDues = useMemo(() => {
     const all = computeStudents(receipts).filter((s) => s.pendingDues > 0);
@@ -32,12 +31,6 @@ export default function PendingDuesList({ receipts, role, onCollectDues, onClear
     () => studentsWithDues.reduce((sum, s) => sum + s.pendingDues, 0),
     [studentsWithDues]
   );
-
-  const profileStudent = useMemo(() => {
-    if (!profileName) return null;
-    const all = computeStudents(receipts);
-    return all.find((s) => s.name === profileName) || null;
-  }, [profileName, receipts]);
 
   return (
     <div className="space-y-4">
@@ -92,7 +85,7 @@ export default function PendingDuesList({ receipts, role, onCollectDues, onClear
                   <tr key={s.name} className="hover:bg-gray-50/50 transition">
                     <td className="px-4 py-3 text-sm">
                       <button
-                        onClick={() => setProfileName(s.name)}
+                        onClick={() => onOpenProfile(s.name, s.standard, s.guardianName)}
                         className="font-semibold text-red-700 hover:text-red-800 hover:underline text-left flex items-center gap-1.5"
                       >
                         <User size={13} className="text-gray-300" /> {s.name}
@@ -150,9 +143,6 @@ export default function PendingDuesList({ receipts, role, onCollectDues, onClear
         </div>
       )}
 
-      {profileStudent && (
-        <StudentProfile student={profileStudent} onClose={() => setProfileName(null)} />
-      )}
     </div>
   );
 }

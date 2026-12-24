@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Settings, KeyRound, Loader2, CheckCircle2, AlertCircle, ShieldCheck, Users } from 'lucide-react';
+import { Settings, KeyRound, Loader2, CheckCircle2, AlertCircle, ShieldCheck, Users, CalendarCheck2 } from 'lucide-react';
 import { fetchSettings, persistSettings, type SchoolSettings } from '@/lib/settings';
 
 interface Props {
@@ -10,8 +10,10 @@ export default function AdminSettings({ accessKey }: Props) {
   const [current, setCurrent] = useState<SchoolSettings | null>(null);
   const [adminPass, setAdminPass] = useState('');
   const [staffPass, setStaffPass] = useState('');
+  const [teacherPass, setTeacherPass] = useState('');
   const [confirmAdmin, setConfirmAdmin] = useState('');
   const [confirmStaff, setConfirmStaff] = useState('');
+  const [confirmTeacher, setConfirmTeacher] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -51,8 +53,19 @@ export default function AdminSettings({ accessKey }: Props) {
       }
     }
 
-    if (!adminPass && !staffPass) {
-      setError('Enter a new password for Admin and/or Staff first.');
+    if (teacherPass || confirmTeacher) {
+      if (teacherPass.length < 4) {
+        setError('New Attendance Teacher password must be at least 4 characters.');
+        return;
+      }
+      if (teacherPass !== confirmTeacher) {
+        setError('New Attendance Teacher passwords do not match.');
+        return;
+      }
+    }
+
+    if (!adminPass && !staffPass && !teacherPass) {
+      setError('Enter a new password for Admin, Staff, and/or Attendance Teacher first.');
       return;
     }
 
@@ -60,6 +73,7 @@ export default function AdminSettings({ accessKey }: Props) {
     const next: SchoolSettings = {
       adminPassword: adminPass ? adminPass : adminPassword,
       staffPassword: staffPass ? staffPass : current?.staffPassword || 'shiksha123',
+      teacherPassword: teacherPass ? teacherPass : current?.teacherPassword || 'teacher123',
       schoolName: current?.schoolName || 'Shiksha Sagar Academy',
     };
     const result = await persistSettings(next);
@@ -76,8 +90,10 @@ export default function AdminSettings({ accessKey }: Props) {
     );
     setAdminPass('');
     setStaffPass('');
+    setTeacherPass('');
     setConfirmAdmin('');
     setConfirmStaff('');
+    setConfirmTeacher('');
     setTimeout(() => setSuccess(''), 5000);
   };
 
@@ -110,7 +126,8 @@ export default function AdminSettings({ accessKey }: Props) {
           <p className="font-semibold mb-1">Role overview</p>
           <p className="text-xs leading-relaxed">
             <strong>Admin</strong> — full access: edit or delete receipts, view all analytics, change passwords.<br />
-            <strong>Staff</strong> — can only create new fee receipts and view student dues. Edit, Delete, and Settings are hidden.
+            <strong>Staff</strong> — can only create new fee receipts and view student dues. Edit, Delete, and Settings are hidden.<br />
+            <strong>Attendance Teacher</strong> — can only open the Attendance tab to mark daily attendance. Cannot edit or delete past attendance or receipts. Settings is completely hidden.
           </p>
         </div>
       </div>
@@ -180,6 +197,42 @@ export default function AdminSettings({ accessKey }: Props) {
                 value={confirmStaff}
                 onChange={(e) => setConfirmStaff(e.target.value)}
                 placeholder="Re-enter staff password"
+                className="w-full rounded-lg border border-gray-300 pl-9 pr-3.5 py-2.5 text-sm focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Teacher password */}
+      <div className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 space-y-4">
+        <div className="flex items-center gap-2">
+          <CalendarCheck2 size={16} className="text-red-600" />
+          <h3 className="text-sm font-semibold text-gray-700">Change Attendance Teacher Password</h3>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">New Teacher Password</label>
+            <div className="relative">
+              <KeyRound size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                type="password"
+                value={teacherPass}
+                onChange={(e) => setTeacherPass(e.target.value)}
+                placeholder="Enter new teacher password"
+                className="w-full rounded-lg border border-gray-300 pl-9 pr-3.5 py-2.5 text-sm focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">Confirm Teacher Password</label>
+            <div className="relative">
+              <KeyRound size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                type="password"
+                value={confirmTeacher}
+                onChange={(e) => setConfirmTeacher(e.target.value)}
+                placeholder="Re-enter teacher password"
                 className="w-full rounded-lg border border-gray-300 pl-9 pr-3.5 py-2.5 text-sm focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
               />
             </div>

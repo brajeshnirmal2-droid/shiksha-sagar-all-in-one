@@ -196,7 +196,7 @@ export const MONTHS = [
   'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
 ];
 
-export type Role = 'admin' | 'staff';
+export type Role = 'admin' | 'staff' | 'teacher';
 
 export function emptyReceiptInput(): ReceiptInput {
   return {

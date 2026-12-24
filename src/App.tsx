@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { FilePlus, LayoutDashboard, School, Loader2, LogOut, Wifi, WifiOff, Settings, AlertTriangle } from 'lucide-react';
+import { FilePlus, LayoutDashboard, School, Loader2, LogOut, Wifi, WifiOff, Settings, AlertTriangle, CalendarCheck2 } from 'lucide-react';
 import { type Receipt, type Role, liveRowToReceipt, receiptInputToLive } from '@/types/receipt';
 import { supabase } from '@/lib/supabase';
 import { SETTINGS_BILL_NO } from '@/lib/settings';
@@ -9,15 +9,25 @@ import Dashboard from '@/components/Dashboard';
 import PendingDuesList from '@/components/PendingDuesList';
 import Login from '@/components/Login';
 import AdminSettings from '@/components/AdminSettings';
+import AttendanceTab from '@/components/AttendanceTab';
+import StudentProfile from '@/components/StudentProfile';
 
-type Tab = 'create' | 'dashboard' | 'dues' | 'settings';
+type Tab = 'create' | 'dashboard' | 'dues' | 'attendance' | 'settings';
+
+interface ProfileTarget {
+  name: string;
+  standard: string;
+  guardianName: string;
+}
 
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(() => sessionStorage.getItem('ssa_logged_in') === 'true');
-  const [role, setRole] = useState<Role>(() =>
-    sessionStorage.getItem('ssa_role') === 'admin' ? 'admin' : 'staff'
-  );
+  const [role, setRole] = useState<Role>(() => {
+    const saved = sessionStorage.getItem('ssa_role');
+    return saved === 'admin' || saved === 'teacher' ? saved : 'staff';
+  });
   const [tab, setTab] = useState<Tab>('create');
+  const [profileTarget, setProfileTarget] = useState<ProfileTarget | null>(null);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingReceipt, setEditingReceipt] = useState<Receipt | null>(null);
@@ -79,9 +89,15 @@ export default function App() {
     };
   }, [loggedIn, fetchReceipts]);
 
+  // Teachers can only ever be on the attendance tab.
+  useEffect(() => {
+    if (loggedIn && role === 'teacher' && tab !== 'attendance') setTab('attendance');
+  }, [loggedIn, role, tab]);
+
   const handleLogin = useCallback((r: Role) => {
     setRole(r);
     setLoggedIn(true);
+    setTab(r === 'teacher' ? 'attendance' : 'create');
   }, []);
 
   const handleLogout = useCallback(() => {
@@ -92,6 +108,7 @@ export default function App() {
     setRole('staff');
     setReceipts([]);
     setTab('create');
+    setProfileTarget(null);
   }, []);
 
   const handleSaved = useCallback(() => {
@@ -142,8 +159,44 @@ export default function App() {
     [receipts, fetchReceipts]
   );
 
+  const openProfile = useCallback((name: string, standard: string, guardianName: string) => {
+    setProfileTarget({ name, standard, guardianName });
+  }, []);
+
+  const profileStudent = useMemo(() => {
+    if (!profileTarget) return null;
+    const key = profileTarget.name.trim().toLowerCase();
+    const found = computeStudents(receipts).find(
+      (s) => s.name.trim().toLowerCase() === key
+    );
+    return (
+      found || {
+        name: profileTarget.name,
+        standard: profileTarget.standard,
+        guardianName: profileTarget.guardianName,
+        totalPaid: 0,
+        pendingDues: 0,
+        cashPaid: 0,
+        onlinePaid: 0,
+        receiptCount: 0,
+        lastPaymentDate: '',
+        dueMonths: '',
+        receipts: [],
+      }
+    );
+  }, [profileTarget, receipts]);
+
   if (!loggedIn) {
     return <Login onLogin={handleLogin} />;
+  }
+
+  if (profileTarget && profileStudent) {
+    return (
+      <StudentProfile
+        student={profileStudent}
+        onBack={() => setProfileTarget(null)}
+      />
+    );
   }
 
   return (
@@ -194,8 +247,9 @@ export default function App() {
       <nav className="bg-white border-b border-gray-200 sticky top-0 z-30 print:hidden">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="flex">
-            <button
-              onClick={() => setTab('create')}
+            {role !== 'teacher' && (
+              <button
+                onClick={() => setTab('create')}
               className={`flex items-center gap-2 px-4 sm:px-6 py-3.5 text-sm font-medium border-b-2 transition ${
                 tab === 'create'
                   ? 'border-red-600 text-red-700'
@@ -206,8 +260,10 @@ export default function App() {
               <span className="hidden sm:inline">Create Receipt</span>
               <span className="sm:hidden">Create</span>
             </button>
-            <button
-              onClick={() => setTab('dashboard')}
+            )}
+            {role !== 'teacher' && (
+              <button
+                onClick={() => setTab('dashboard')}
               className={`flex items-center gap-2 px-4 sm:px-6 py-3.5 text-sm font-medium border-b-2 transition ${
                 tab === 'dashboard'
                   ? 'border-red-600 text-red-700'
@@ -218,8 +274,10 @@ export default function App() {
               <span className="hidden sm:inline">Dashboard</span>
               <span className="sm:hidden">Dashboard</span>
             </button>
-            <button
-              onClick={() => setTab('dues')}
+            )}
+            {role !== 'teacher' && (
+              <button
+                onClick={() => setTab('dues')}
               className={`flex items-center gap-2 px-4 sm:px-6 py-3.5 text-sm font-medium border-b-2 transition ${
                 tab === 'dues'
                   ? 'border-red-600 text-red-700'
@@ -230,6 +288,21 @@ export default function App() {
               <span className="hidden sm:inline">Pending Dues</span>
               <span className="sm:hidden">Dues</span>
             </button>
+            )}
+            {(role === 'admin' || role === 'teacher') && (
+              <button
+                onClick={() => setTab('attendance')}
+                className={`flex items-center gap-2 px-4 sm:px-6 py-3.5 text-sm font-medium border-b-2 transition ${
+                  tab === 'attendance'
+                    ? 'border-red-600 text-red-700'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                <CalendarCheck2 size={17} />
+                <span className="hidden sm:inline">Attendance</span>
+                <span className="sm:hidden">Attend.</span>
+              </button>
+            )}
             {role === 'admin' && (
               <button
                 onClick={() => setTab('settings')}
@@ -256,7 +329,11 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'create' && (
+        {tab === 'attendance' && (role === 'admin' || role === 'teacher') && (
+          <AttendanceTab role={role} />
+        )}
+
+        {tab === 'create' && role !== 'teacher' && (
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
             <h2 className="text-base font-semibold text-gray-800 mb-4 flex items-center gap-2">
               <FilePlus size={18} className="text-red-600" />
@@ -272,7 +349,7 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'dues' && (
+        {tab === 'dues' && role !== 'teacher' && (
           <div>
             {loading ? (
               <div className="flex items-center justify-center py-20">
@@ -285,6 +362,7 @@ export default function App() {
                 onCollectDues={handleCollectDues}
                 onClearDues={handleClearDues}
                 clearingName={clearingName}
+                onOpenProfile={openProfile}
               />
             )}
           </div>
@@ -296,14 +374,14 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'dashboard' && (
+        {tab === 'dashboard' && role !== 'teacher' && (
           <div>
             {loading ? (
               <div className="flex items-center justify-center py-20">
                 <Loader2 size={28} className="text-red-500 animate-spin" />
               </div>
             ) : (
-              <Dashboard receipts={receipts} role={role} onDeleted={fetchReceipts} onEdit={handleEdit} />
+              <Dashboard receipts={receipts} role={role} onDeleted={fetchReceipts} onEdit={handleEdit} onOpenProfile={openProfile} />
             )}
           </div>
         )}

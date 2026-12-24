@@ -3,6 +3,7 @@ import { supabase } from './supabase';
 export interface SchoolSettings {
   adminPassword: string;
   staffPassword: string;
+  teacherPassword: string;
   schoolName: string;
 }
 
@@ -13,6 +14,7 @@ const LS_KEY = 'ssa_settings_v1';
 export const DEFAULT_SETTINGS: SchoolSettings = {
   adminPassword: 'admin123',
   staffPassword: 'shiksha123',
+  teacherPassword: 'teacher123',
   schoolName: 'Shiksha Sagar Academy',
 };
 
@@ -24,6 +26,7 @@ export function loadLocalSettings(): SchoolSettings {
       return {
         adminPassword: parsed.adminPassword || DEFAULT_SETTINGS.adminPassword,
         staffPassword: parsed.staffPassword || DEFAULT_SETTINGS.staffPassword,
+        teacherPassword: parsed.teacherPassword || DEFAULT_SETTINGS.teacherPassword,
         schoolName: parsed.schoolName || DEFAULT_SETTINGS.schoolName,
       };
     }
@@ -39,11 +42,12 @@ function saveLocalSettings(s: SchoolSettings) {
 
 function parseMarkerMonths(months: string | null | undefined): SchoolSettings | null {
   if (!months) return null;
-  const [admin, staff, school] = months.split('|');
+  const [admin, staff, school, teacher] = months.split('|');
   if (!admin || !staff) return null;
   return {
     adminPassword: admin,
     staffPassword: staff,
+    teacherPassword: teacher || DEFAULT_SETTINGS.teacherPassword,
     schoolName: school || DEFAULT_SETTINGS.schoolName,
   };
 }
@@ -74,7 +78,7 @@ export async function fetchSettings(): Promise<{ settings: SchoolSettings; sourc
 // login. Always mirrors locally too, so this device takes effect instantly.
 export async function persistSettings(s: SchoolSettings): Promise<{ ok: boolean; cloud: boolean }> {
   saveLocalSettings(s);
-  const monthsValue = `${s.adminPassword}|${s.staffPassword}|${s.schoolName}`;
+  const monthsValue = `${s.adminPassword}|${s.staffPassword}|${s.schoolName}|${s.teacherPassword}`;
   try {
     const { data, error } = await supabase
       .from('receipts')

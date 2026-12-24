@@ -5,26 +5,25 @@ import {
 } from 'lucide-react';
 import { type Receipt, type Role, formatCurrency, formatDate, STANDARDS } from '@/types/receipt';
 import { supabase } from '@/lib/supabase';
-import { computeStudents, duesOf, receiptMessage, duesReminderMessage, whatsappUrl, type StudentSummary } from '@/lib/students';
+import { computeStudents, duesOf, receiptMessage, duesReminderMessage, whatsappUrl } from '@/lib/students';
 import ReceiptPreview from './ReceiptPreview';
-import StudentProfile from './StudentProfile';
 
 interface Props {
   receipts: Receipt[];
   role: Role;
   onDeleted: () => void;
   onEdit: (receipt: Receipt) => void;
+  onOpenProfile: (name: string, standard: string, guardianName: string) => void;
 }
 
 type DuesFilter = 'all' | 'pending';
 
-export default function Dashboard({ receipts, role, onDeleted, onEdit }: Props) {
+export default function Dashboard({ receipts, role, onDeleted, onEdit, onOpenProfile }: Props) {
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('all');
   const [duesFilter, setDuesFilter] = useState<DuesFilter>('all');
   const [viewing, setViewing] = useState<Receipt | null>(null);
   const [viewAction, setViewAction] = useState<'print' | 'share' | null>(null);
-  const [profileName, setProfileName] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState('');
 
@@ -65,10 +64,6 @@ export default function Dashboard({ receipts, role, onDeleted, onEdit }: Props) 
 
   const students = useMemo(() => computeStudents(receipts), [receipts]);
   const studentsWithDues = useMemo(() => students.filter((s) => s.pendingDues > 0), [students]);
-  const profileStudent = useMemo(
-    () => (profileName ? students.find((s) => s.name === profileName) || null : null),
-    [profileName, students]
-  );
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -229,7 +224,7 @@ export default function Dashboard({ receipts, role, onDeleted, onEdit }: Props) 
             <div key={s.name} className="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition">
               <div className="flex items-start justify-between gap-2 mb-2">
                 <button
-                  onClick={() => setProfileName(s.name)}
+                  onClick={() => onOpenProfile(s.name, s.standard, s.guardianName)}
                   className="text-left min-w-0 group"
                 >
                   <span className="block text-sm font-semibold text-red-700 group-hover:text-red-800 group-hover:underline truncate">
@@ -254,7 +249,7 @@ export default function Dashboard({ receipts, role, onDeleted, onEdit }: Props) 
               </div>
               <div className="flex gap-2">
                 <button
-                  onClick={() => setProfileName(s.name)}
+                  onClick={() => onOpenProfile(s.name, s.standard, s.guardianName)}
                   className="flex-1 flex items-center justify-center gap-1 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold px-2.5 py-2 rounded-lg transition"
                 >
                   <Eye size={13} /> Profile
@@ -352,7 +347,7 @@ export default function Dashboard({ receipts, role, onDeleted, onEdit }: Props) 
                     <td className="px-4 py-3 text-sm text-gray-500 whitespace-nowrap">{formatDate(r.bill_date)}</td>
                     <td className="px-4 py-3 text-sm max-w-[160px] truncate">
                       <button
-                        onClick={() => setProfileName(r.student_name.trim())}
+                        onClick={() => onOpenProfile(r.student_name.trim(), r.standard, r.guardian_name)}
                         className="font-semibold text-red-700 hover:text-red-800 hover:underline text-left"
                         title={r.student_name}
                       >
@@ -437,11 +432,6 @@ export default function Dashboard({ receipts, role, onDeleted, onEdit }: Props) 
           </div>
         </div>
       </div>
-
-      {/* Student Profile Modal */}
-      {profileStudent && (
-        <StudentProfile student={profileStudent} onClose={() => setProfileName(null)} />
-      )}
 
       {/* View Modal */}
       {viewing && (

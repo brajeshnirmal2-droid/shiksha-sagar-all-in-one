@@ -53,8 +53,10 @@ export default function Login({ onLogin }: Props) {
     let resolvedRole: Role | null = null;
     if (entered === settings.adminPassword) resolvedRole = 'admin';
     else if (entered === settings.staffPassword) resolvedRole = 'staff';
+    else if (entered === settings.teacherPassword) resolvedRole = 'teacher';
     else if (entered === 'admin123') resolvedRole = 'admin';
     else if (entered === 'shiksha123') resolvedRole = 'staff';
+    else if (entered === 'teacher123') resolvedRole = 'teacher';
 
     if (resolvedRole) {
       sessionStorage.setItem('ssa_access_key', entered);
