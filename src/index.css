@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print\:hidden {
+    display: none !important;
+  }
+  .print\:block, .print\:block > * {
+    visibility: visible;
+  }
+  .print\:shadow-none {
+    box-shadow: none !important;
+  }
+  .print\:border-red-800 {
+    border-color: #991b1b !important;
+  }
+  .print\:bg-red-800 {
+    background-color: #991b1b !important;
+  }
+  .print\:my-0 {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+  .print\:max-w-none {
+    max-width: none !important;
+  }
+  .print\:p-0 {
+    padding: 0 !important;
+  }
+  .print\:static {
+    position: static !important;
+  }
+  .print\:overflow-visible {
+    overflow: visible !important;
+  }
+  .print\:bg-none {
+    background: none !important;
+  }
+  @page {
+    margin: 0.5in;
+  }
+}

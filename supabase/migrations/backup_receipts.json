@@ -1,0 +1,1777 @@
+[
+    {
+        "id": "ef345a49-4381-4b50-a803-bc867e72d2a8",
+        "bill_no": "353",
+        "date": "2026-12-05",
+        "student_name": "RANJANA KUMAR",
+        "class": "UKG",
+        "guardian_name": "ANSHU KUMAR",
+        "fees_paid_months": "",
+        "payment_mode": "Cash",
+        "amount_paid": 200,
+        "remaining_dues": 500,
+        "pending_dues_months": "Nov",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Exam Fee",
+                "amount": 200
+            }
+        ],
+        "total_amount": 700,
+        "created_at": "2026-12-13T09:52:13.80194+00:00"
+    },
+    {
+        "id": "04d92088-bff4-46d8-a521-9bb626a5bb7b",
+        "bill_no": "352",
+        "date": "2026-12-05",
+        "student_name": "PINTU KUMAR",
+        "class": "LKG",
+        "guardian_name": "VIJAY MISTRI",
+        "fees_paid_months": "Aug + sep ",
+        "payment_mode": "Cash",
+        "amount_paid": 1200,
+        "remaining_dues": 1000,
+        "pending_dues_months": "Oct + nov ",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 1000
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 1000
+            },
+            {
+                "qty": 1,
+                "name": "Exam Fee",
+                "amount": 200
+            }
+        ],
+        "total_amount": 2200,
+        "created_at": "2026-12-13T09:50:41.943788+00:00"
+    },
+    {
+        "id": "6002c95b-b42f-4c87-9f9c-a6144f8e26a3",
+        "bill_no": "351",
+        "date": "2026-12-05",
+        "student_name": "SATYAM KUMAR",
+        "class": "UKG",
+        "guardian_name": "SAKINDRA KUMAR",
+        "fees_paid_months": "",
+        "payment_mode": "Cash",
+        "amount_paid": 200,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Exam Fee",
+                "amount": 200
+            }
+        ],
+        "total_amount": 200,
+        "created_at": "2026-12-13T09:48:27.236091+00:00"
+    },
+    {
+        "id": "a6df584e-297c-422f-b0a7-7545ca49e1da",
+        "bill_no": "350",
+        "date": "2026-12-05",
+        "student_name": "DHANU KUMAR",
+        "class": "UKG",
+        "guardian_name": "CHUTUN SHARMA",
+        "fees_paid_months": "Aug + Oct ",
+        "payment_mode": "Cash",
+        "amount_paid": 1700,
+        "remaining_dues": 500,
+        "pending_dues_months": "Nov",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 1500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Exam Fee",
+                "amount": 200
+            }
+        ],
+        "total_amount": 2200,
+        "created_at": "2026-12-13T09:47:24.581475+00:00"
+    },
+    {
+        "id": "db108760-63fd-4eec-9ab2-1ccdd69f3336",
+        "bill_no": "349",
+        "date": "2026-12-04",
+        "student_name": "JAWED + SOEYEB + ROSHNI",
+        "class": "Nursery",
+        "guardian_name": "AKHTAR ALAM",
+        "fees_paid_months": "July+ AUG",
+        "payment_mode": "Cash",
+        "amount_paid": 2800,
+        "remaining_dues": 7002,
+        "pending_dues_months": "Sep + Nov ",
+        "particulars": [
+            {
+                "qty": 2,
+                "name": "Monthly Fee",
+                "amount": 1000
+            },
+            {
+                "qty": 3,
+                "name": "Dues Fee",
+                "amount": 2334
+            },
+            {
+                "qty": 3,
+                "name": "Exam Fee",
+                "amount": 200
+            },
+            {
+                "qty": 1,
+                "name": "Conveyance",
+                "amount": 200
+            }
+        ],
+        "total_amount": 9802,
+        "created_at": "2026-12-13T09:45:16.045431+00:00"
+    },
+    {
+        "id": "6698743b-6d8d-40ab-850e-7da566976b39",
+        "bill_no": "348",
+        "date": "2026-12-04",
+        "student_name": "SAHIL ALAM",
+        "class": "Nursery",
+        "guardian_name": "TABRAZ ANSARI",
+        "fees_paid_months": "July + aug",
+        "payment_mode": "Cash",
+        "amount_paid": 1000,
+        "remaining_dues": 2700,
+        "pending_dues_months": "Sep +  nov",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 2700
+            },
+            {
+                "qty": 1,
+                "name": "Exam Fee",
+                "amount": 200
+            },
+            {
+                "qty": 1,
+                "name": "Conveyance",
+                "amount": 800
+            }
+        ],
+        "total_amount": 3700,
+        "created_at": "2026-12-13T09:40:53.874882+00:00"
+    },
+    {
+        "id": "93eb8041-c070-48b0-a257-1c5196d8aae4",
+        "bill_no": "347",
+        "date": "2026-12-04",
+        "student_name": "RISHABH + KRITI ",
+        "class": "I",
+        "guardian_name": "CHOTAN THAKUR",
+        "fees_paid_months": "Oct",
+        "payment_mode": "Cash",
+        "amount_paid": 1100,
+        "remaining_dues": 1000,
+        "pending_dues_months": "Nov",
+        "particulars": [
+            {
+                "qty": 2,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 2,
+                "name": "Dues Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Exam Fee",
+                "amount": 100
+            }
+        ],
+        "total_amount": 2100,
+        "created_at": "2026-12-13T09:37:32.597457+00:00"
+    },
+    {
+        "id": "f64c5c80-1c2c-4d46-99ad-496366fa0925",
+        "bill_no": "346",
+        "date": "2026-12-04",
+        "student_name": "ADITYA KUMAR",
+        "class": "LKG",
+        "guardian_name": "ASHRAFI MAHTO",
+        "fees_paid_months": "Sep +   oct",
+        "payment_mode": "Cash",
+        "amount_paid": 1200,
+        "remaining_dues": 500,
+        "pending_dues_months": "Nov",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 1000
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Exam Fee",
+                "amount": 200
+            }
+        ],
+        "total_amount": 1700,
+        "created_at": "2026-12-13T09:35:28.998938+00:00"
+    },
+    {
+        "id": "a22a203f-cfdd-4177-93d6-a17c192ae442",
+        "bill_no": "345",
+        "date": "2026-12-01",
+        "student_name": "SATYAM KUMAR",
+        "class": "UKG",
+        "guardian_name": "SHAKINDRA PANDIT",
+        "fees_paid_months": "Nov",
+        "payment_mode": "Cash",
+        "amount_paid": 900,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Conveyance",
+                "amount": 400
+            }
+        ],
+        "total_amount": 900,
+        "created_at": "2026-12-13T09:33:22.174181+00:00"
+    },
+    {
+        "id": "e19dda0d-3c62-4030-923a-74d4a8f313dd",
+        "bill_no": "344",
+        "date": "2026-12-01",
+        "student_name": "SOMESHWAR + DABLOO",
+        "class": "Nursery",
+        "guardian_name": "CHAMKILA MAHTO",
+        "fees_paid_months": "",
+        "payment_mode": "Cash",
+        "amount_paid": 400,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 2,
+                "name": "Exam Fee",
+                "amount": 200
+            }
+        ],
+        "total_amount": 400,
+        "created_at": "2026-12-13T09:30:15.940586+00:00"
+    },
+    {
+        "id": "793bfa0c-b44e-40b6-bf37-f84f03b3d377",
+        "bill_no": "343",
+        "date": "2026-12-01",
+        "student_name": "ARYAN KUMAR",
+        "class": "UKG",
+        "guardian_name": "CHUNU THAKUR",
+        "fees_paid_months": "AUG + OCT",
+        "payment_mode": "Cash",
+        "amount_paid": 1500,
+        "remaining_dues": 1200,
+        "pending_dues_months": "Nov + dec",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 1500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 1200
+            }
+        ],
+        "total_amount": 2700,
+        "created_at": "2026-12-13T09:25:40.893013+00:00"
+    },
+    {
+        "id": "cec6ccaf-96e2-4397-88fb-db62b7b11f2f",
+        "bill_no": "342",
+        "date": "2026-11-28",
+        "student_name": "LOKESH KUMAR",
+        "class": "UKG",
+        "guardian_name": "NANDU THAKUR",
+        "fees_paid_months": "",
+        "payment_mode": "Cash",
+        "amount_paid": 100,
+        "remaining_dues": 600,
+        "pending_dues_months": "Nov",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 600
+            },
+            {
+                "qty": 1,
+                "name": "Exam Fee",
+                "amount": 100
+            }
+        ],
+        "total_amount": 700,
+        "created_at": "2026-12-13T09:22:28.355558+00:00"
+    },
+    {
+        "id": "53e58d17-346d-4d64-bca0-83ef3c0ec561",
+        "bill_no": "341",
+        "date": "2026-11-28",
+        "student_name": "KRITI + RISHABH",
+        "class": "I",
+        "guardian_name": "CHHOTAN THAKUR",
+        "fees_paid_months": "Sep",
+        "payment_mode": "Cash",
+        "amount_paid": 1200,
+        "remaining_dues": 2200,
+        "pending_dues_months": "Oct + nov",
+        "particulars": [
+            {
+                "qty": 2,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 2,
+                "name": "Dues Fee",
+                "amount": 1100
+            },
+            {
+                "qty": 1,
+                "name": "Exam Fee",
+                "amount": 200
+            }
+        ],
+        "total_amount": 3400,
+        "created_at": "2026-12-13T09:18:53.681875+00:00"
+    },
+    {
+        "id": "3e405075-c9ee-4d41-a45d-d9136b6fda1c",
+        "bill_no": "340",
+        "date": "2026-11-27",
+        "student_name": "GUNJA KUMARI",
+        "class": "UKG",
+        "guardian_name": "AJAY THAKUR",
+        "fees_paid_months": "Oct",
+        "payment_mode": "Cash",
+        "amount_paid": 500,
+        "remaining_dues": 700,
+        "pending_dues_months": "Nov",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 700
+            }
+        ],
+        "total_amount": 1200,
+        "created_at": "2026-12-13T09:15:41.414879+00:00"
+    },
+    {
+        "id": "787a5296-b3c2-4ba4-8e6b-87d1e1f0177c",
+        "bill_no": "339",
+        "date": "2026-11-25",
+        "student_name": "ANKIT + KARIT KUMAR",
+        "class": "Nursery",
+        "guardian_name": "RAJBASNSHI MAHATO",
+        "fees_paid_months": "Oct",
+        "payment_mode": "Cash",
+        "amount_paid": 1000,
+        "remaining_dues": 1400,
+        "pending_dues_months": "Nov",
+        "particulars": [
+            {
+                "qty": 2,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 2,
+                "name": "Dues Fee",
+                "amount": 700
+            }
+        ],
+        "total_amount": 2400,
+        "created_at": "2026-12-13T09:14:22.389824+00:00"
+    },
+    {
+        "id": "86d37aca-2aba-4127-8bf4-061002135eb4",
+        "bill_no": "338",
+        "date": "2026-11-20",
+        "student_name": "ABED AHAMAD",
+        "class": "LKG",
+        "guardian_name": "AFOOJ AHMAD",
+        "fees_paid_months": "Sep + Oct ",
+        "payment_mode": "Cash",
+        "amount_paid": 1200,
+        "remaining_dues": 500,
+        "pending_dues_months": "Nov",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 1000
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Exam Fee",
+                "amount": 200
+            }
+        ],
+        "total_amount": 1700,
+        "created_at": "2026-12-13T09:11:40.377803+00:00"
+    },
+    {
+        "id": "54c71277-7ffc-44a3-a9e9-a64d160a1883",
+        "bill_no": "337",
+        "date": "2026-11-19",
+        "student_name": "RANJIT KUMAR",
+        "class": "Nursery",
+        "guardian_name": "CHHOTAN MAHTO",
+        "fees_paid_months": "Nov",
+        "payment_mode": "Cash",
+        "amount_paid": 1500,
+        "remaining_dues": 200,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Registration",
+                "amount": 1000
+            },
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 200
+            }
+        ],
+        "total_amount": 1700,
+        "created_at": "2026-12-13T09:09:31.493277+00:00"
+    },
+    {
+        "id": "fe96c39b-d118-4182-8c05-42945577fad8",
+        "bill_no": "336",
+        "date": "2026-11-18",
+        "student_name": "SIMRAN + SHIVANI",
+        "class": "I",
+        "guardian_name": "TUNTUN SHARMA",
+        "fees_paid_months": "Oct",
+        "payment_mode": "Cash",
+        "amount_paid": 1400,
+        "remaining_dues": 1000,
+        "pending_dues_months": "Nov",
+        "particulars": [
+            {
+                "qty": 2,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 2,
+                "name": "Dues Fee",
+                "amount": 500
+            },
+            {
+                "qty": 2,
+                "name": "Exam Fee",
+                "amount": 200
+            }
+        ],
+        "total_amount": 2400,
+        "created_at": "2026-12-13T09:07:45.744154+00:00"
+    },
+    {
+        "id": "4cfe388b-f496-416c-9059-67e11d7904d5",
+        "bill_no": "335",
+        "date": "2026-11-18",
+        "student_name": "ANANYA +  SOYEB+  SAJID",
+        "class": "Nursery",
+        "guardian_name": "TABREZ ALAM",
+        "fees_paid_months": "Oct",
+        "payment_mode": "Cash",
+        "amount_paid": 2000,
+        "remaining_dues": 1000,
+        "pending_dues_months": "Nov",
+        "particulars": [
+            {
+                "qty": 2,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 2,
+                "name": "Dues Fee",
+                "amount": 500
+            },
+            {
+                "qty": 3,
+                "name": "Exam Fee",
+                "amount": 200
+            },
+            {
+                "qty": 1,
+                "name": "Dress",
+                "amount": 400
+            }
+        ],
+        "total_amount": 3000,
+        "created_at": "2026-12-13T09:05:38.970388+00:00"
+    },
+    {
+        "id": "7a4b79b5-8981-4254-9b3e-0dc3d1e124cb",
+        "bill_no": "334",
+        "date": "2026-11-17",
+        "student_name": "AHIL AHAMAD",
+        "class": "Nursery",
+        "guardian_name": "UMAR AHAMAD",
+        "fees_paid_months": "Oct",
+        "payment_mode": "Cash",
+        "amount_paid": 700,
+        "remaining_dues": 500,
+        "pending_dues_months": "Nov",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Exam Fee",
+                "amount": 200
+            }
+        ],
+        "total_amount": 1200,
+        "created_at": "2026-12-13T08:59:17.289199+00:00"
+    },
+    {
+        "id": "4cb3bf77-8c2f-494a-8f78-2e8a320dd1d9",
+        "bill_no": "333",
+        "date": "2026-11-06",
+        "student_name": "PRTYUSH KUMAR",
+        "class": "Nursery",
+        "guardian_name": "VIKASH KUMAR SHARMA",
+        "fees_paid_months": "Oct ",
+        "payment_mode": "Cash",
+        "amount_paid": 700,
+        "remaining_dues": 500,
+        "pending_dues_months": "Nov",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Exam Fee",
+                "amount": 200
+            }
+        ],
+        "total_amount": 1200,
+        "created_at": "2026-12-13T08:56:48.771117+00:00"
+    },
+    {
+        "id": "40d5c1d0-10c1-4455-94d2-c8603c7347d0",
+        "bill_no": "332",
+        "date": "2026-11-06",
+        "student_name": "SOMESHWAR KUMAR",
+        "class": "LKG",
+        "guardian_name": "CHAMKILO MAHATO",
+        "fees_paid_months": "Oct",
+        "payment_mode": "Cash",
+        "amount_paid": 500,
+        "remaining_dues": 700,
+        "pending_dues_months": "Nov",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 700
+            }
+        ],
+        "total_amount": 1200,
+        "created_at": "2026-12-13T08:54:17.650696+00:00"
+    },
+    {
+        "id": "0ac3cac8-653c-4e1e-b3bb-a85a2d714a2d",
+        "bill_no": "331",
+        "date": "2026-11-06",
+        "student_name": "DABLOO KUMAR",
+        "class": "Nursery",
+        "guardian_name": "CHAMKILO MAHATO",
+        "fees_paid_months": "AUG",
+        "payment_mode": "Cash",
+        "amount_paid": 500,
+        "remaining_dues": 1700,
+        "pending_dues_months": "Sep + nov",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 1700
+            }
+        ],
+        "total_amount": 2200,
+        "created_at": "2026-12-13T08:51:13.553588+00:00"
+    },
+    {
+        "id": "6af5f738-bf58-4690-9022-465c9a4ecd1b",
+        "bill_no": "330",
+        "date": "2026-11-05",
+        "student_name": "KRITI KUMARI",
+        "class": "Nursery",
+        "guardian_name": "ALOK SHARMA",
+        "fees_paid_months": "Oct",
+        "payment_mode": "Cash",
+        "amount_paid": 700,
+        "remaining_dues": 500,
+        "pending_dues_months": "Nov",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Exam Fee",
+                "amount": 200
+            }
+        ],
+        "total_amount": 1200,
+        "created_at": "2026-12-13T08:48:25.070275+00:00"
+    },
+    {
+        "id": "ec85b10c-e375-4f51-ab64-fb70a0ea455a",
+        "bill_no": "329",
+        "date": "2026-11-05",
+        "student_name": "AMISHA KUMARI",
+        "class": "Nursery",
+        "guardian_name": "RAKESH THAKUR",
+        "fees_paid_months": "Sep",
+        "payment_mode": "Cash",
+        "amount_paid": 500,
+        "remaining_dues": 1200,
+        "pending_dues_months": "Oct +nov",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 1200
+            }
+        ],
+        "total_amount": 1700,
+        "created_at": "2026-12-13T08:40:57.832799+00:00"
+    },
+    {
+        "id": "db3fbbf0-97ec-496e-bc2a-566e7e64908b",
+        "bill_no": "328",
+        "date": "2026-11-05",
+        "student_name": "SAHIL ALAM",
+        "class": "Nursery",
+        "guardian_name": "TABRAZ ANSARI",
+        "fees_paid_months": "July+Aug",
+        "payment_mode": "Cash",
+        "amount_paid": 1000,
+        "remaining_dues": 2700,
+        "pending_dues_months": "Sep+nov ",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 1000
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 2700
+            }
+        ],
+        "total_amount": 3700,
+        "created_at": "2026-12-13T08:38:20.226063+00:00"
+    },
+    {
+        "id": "e9da40e5-9645-4d9c-98b8-cc78760148bd",
+        "bill_no": "327",
+        "date": "2026-11-04",
+        "student_name": "ANAMIKA KUMARI ",
+        "class": "Nursery",
+        "guardian_name": "BIKESH MAHATO",
+        "fees_paid_months": "Sep",
+        "payment_mode": "Cash",
+        "amount_paid": 700,
+        "remaining_dues": 1000,
+        "pending_dues_months": "Oct- nov",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 1000
+            },
+            {
+                "qty": 1,
+                "name": "Exam Fee",
+                "amount": 200
+            }
+        ],
+        "total_amount": 1700,
+        "created_at": "2026-12-13T08:33:28.09669+00:00"
+    },
+    {
+        "id": "191e0a8c-0657-48bf-b637-a18c12f78b10",
+        "bill_no": "326",
+        "date": "2026-11-03",
+        "student_name": "Satyam kumar",
+        "class": "UKG",
+        "guardian_name": "Shakindar pandit",
+        "fees_paid_months": "Oct",
+        "payment_mode": "Cash",
+        "amount_paid": 900,
+        "remaining_dues": 1800,
+        "pending_dues_months": "Nov + dec",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 1800
+            },
+            {
+                "qty": 1,
+                "name": "Conveyance",
+                "amount": 400
+            }
+        ],
+        "total_amount": 2700,
+        "created_at": "2026-12-12T06:20:35.826823+00:00"
+    },
+    {
+        "id": "f35d5fd1-2799-4e16-82b1-00e70956b965",
+        "bill_no": "325",
+        "date": "2026-11-03",
+        "student_name": "DIKSHA KUMARI",
+        "class": "LKG",
+        "guardian_name": "PANKAJ KUMAR",
+        "fees_paid_months": "Oct",
+        "payment_mode": "Cash",
+        "amount_paid": 700,
+        "remaining_dues": 1000,
+        "pending_dues_months": "Nov+ dec",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 1000
+            },
+            {
+                "qty": 1,
+                "name": "Exam Fee",
+                "amount": 200
+            }
+        ],
+        "total_amount": 1700,
+        "created_at": "2026-12-12T06:14:49.163975+00:00"
+    },
+    {
+        "id": "ba83551e-8ca9-4717-8eac-9bd9a960c10c",
+        "bill_no": "324",
+        "date": "2026-11-03",
+        "student_name": "REETU KUMARI",
+        "class": "Nursery",
+        "guardian_name": "Manjeet kumar",
+        "fees_paid_months": "Oct",
+        "payment_mode": "Cash",
+        "amount_paid": 700,
+        "remaining_dues": 1000,
+        "pending_dues_months": "Nov+ dec",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 1000
+            },
+            {
+                "qty": 1,
+                "name": "Exam Fee",
+                "amount": 200
+            }
+        ],
+        "total_amount": 1700,
+        "created_at": "2026-12-12T06:12:06.588743+00:00"
+    },
+    {
+        "id": "7e53f10a-584f-4617-9477-b0821218740b",
+        "bill_no": "323",
+        "date": "2026-11-03",
+        "student_name": "DEEPIKA KUMARI",
+        "class": "Nursery",
+        "guardian_name": "Manjeet kumar",
+        "fees_paid_months": "Octo",
+        "payment_mode": "Cash",
+        "amount_paid": 700,
+        "remaining_dues": 1000,
+        "pending_dues_months": "Nov+ dec",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 1000
+            },
+            {
+                "qty": 1,
+                "name": "Exam Fee",
+                "amount": 200
+            }
+        ],
+        "total_amount": 1700,
+        "created_at": "2026-12-12T06:09:35.702306+00:00"
+    },
+    {
+        "id": "e6cc56c3-d7d7-417c-af95-7861a69362b5",
+        "bill_no": "322",
+        "date": "2026-11-03",
+        "student_name": "Ranjana kumari",
+        "class": "UKG",
+        "guardian_name": "Anshu kumar",
+        "fees_paid_months": "Sep +octo",
+        "payment_mode": "Cash",
+        "amount_paid": 1000,
+        "remaining_dues": 1000,
+        "pending_dues_months": "Nov +Dece",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 1000
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 1000
+            }
+        ],
+        "total_amount": 2000,
+        "created_at": "2026-12-12T06:03:57.516346+00:00"
+    },
+    {
+        "id": "19547b4c-e062-40b8-9b0b-2121f6d1ea0a",
+        "bill_no": "321",
+        "date": "2026-10-30",
+        "student_name": "Lokesh Kumar ",
+        "class": "UKG",
+        "guardian_name": "Nandu Thakur",
+        "fees_paid_months": "September October ",
+        "payment_mode": "Cash",
+        "amount_paid": 1000,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 1000
+            }
+        ],
+        "total_amount": 1000,
+        "created_at": "2026-11-20T10:22:55.606587+00:00"
+    },
+    {
+        "id": "085f4a8d-a7ac-453b-b578-b24461d0a4d4",
+        "bill_no": "320",
+        "date": "2026-10-29",
+        "student_name": "Dilkhush kumar ",
+        "class": "Nursery",
+        "guardian_name": "Satendar kumar ",
+        "fees_paid_months": "September October ",
+        "payment_mode": "Online",
+        "amount_paid": 1100,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 1000
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 100
+            }
+        ],
+        "total_amount": 1100,
+        "created_at": "2026-10-29T05:16:06.294383+00:00"
+    },
+    {
+        "id": "84a5ba9f-f3c2-49a4-984a-72d2df753fa9",
+        "bill_no": "319",
+        "date": "2026-10-27",
+        "student_name": "Anchal kumari +Ashish",
+        "class": "Nursery",
+        "guardian_name": "Shippahi Ram",
+        "fees_paid_months": "May",
+        "payment_mode": "Online",
+        "amount_paid": 1000,
+        "remaining_dues": 5500,
+        "pending_dues_months": "June July August September ",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 2,
+                "name": "Dues Fee",
+                "amount": 2750
+            },
+            {
+                "qty": 1,
+                "name": "Conveyance",
+                "amount": 500
+            }
+        ],
+        "total_amount": 6500,
+        "created_at": "2026-10-27T09:27:38.791834+00:00"
+    },
+    {
+        "id": "fc82e8aa-324d-45dd-a38d-2473e55b335a",
+        "bill_no": "318",
+        "date": "2026-10-26",
+        "student_name": "Shivam kumar ",
+        "class": "II",
+        "guardian_name": "Susil Tiwari ",
+        "fees_paid_months": "September ",
+        "payment_mode": "Online",
+        "amount_paid": 500,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            }
+        ],
+        "total_amount": 500,
+        "created_at": "2026-10-26T08:21:20.280215+00:00"
+    },
+    {
+        "id": "d40c1e6e-432f-45e1-a829-262863acee3d",
+        "bill_no": "317",
+        "date": "2026-10-24",
+        "student_name": "Gunja kumari ",
+        "class": "UKG",
+        "guardian_name": "Ajay Thakur ",
+        "fees_paid_months": "September ",
+        "payment_mode": "Cash",
+        "amount_paid": 500,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            }
+        ],
+        "total_amount": 500,
+        "created_at": "2026-10-24T04:58:58.994515+00:00"
+    },
+    {
+        "id": "3a51dbfc-b138-46df-866a-b4de4f871e92",
+        "bill_no": "316",
+        "date": "2026-10-24",
+        "student_name": "Arush kumar ",
+        "class": "UKG",
+        "guardian_name": "Dhurendar sah",
+        "fees_paid_months": "September ",
+        "payment_mode": "Cash",
+        "amount_paid": 900,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Conveyance",
+                "amount": 400
+            }
+        ],
+        "total_amount": 900,
+        "created_at": "2026-10-24T04:56:23.244016+00:00"
+    },
+    {
+        "id": "17ff2f98-e439-4c02-8762-9e56c4aa1896",
+        "bill_no": "315",
+        "date": "2026-10-24",
+        "student_name": "Ritik kumar ",
+        "class": "Nursery",
+        "guardian_name": "Raju mahato",
+        "fees_paid_months": "July August September October ",
+        "payment_mode": "Cash",
+        "amount_paid": 2000,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 2000
+            }
+        ],
+        "total_amount": 2000,
+        "created_at": "2026-10-24T04:49:10.963914+00:00"
+    },
+    {
+        "id": "0696854f-88e9-4430-9350-1092a5d71e2b",
+        "bill_no": "314",
+        "date": "2026-10-23",
+        "student_name": "Jyoti kumari ",
+        "class": "LKG",
+        "guardian_name": "Manoj Mahato ",
+        "fees_paid_months": "September ",
+        "payment_mode": "Online",
+        "amount_paid": 1500,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Registration",
+                "amount": 1000
+            },
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            }
+        ],
+        "total_amount": 1500,
+        "created_at": "2026-10-23T07:12:08.870546+00:00"
+    },
+    {
+        "id": "f9ee93b0-7b05-4dbe-ad76-e5be02220210",
+        "bill_no": "313",
+        "date": "2026-10-23",
+        "student_name": "Utkarsh kumar +Pahlavi ",
+        "class": "I",
+        "guardian_name": "Mahesh thakur ",
+        "fees_paid_months": "September ",
+        "payment_mode": "Cash",
+        "amount_paid": 900,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 2,
+                "name": "Monthly Fee",
+                "amount": 450
+            }
+        ],
+        "total_amount": 900,
+        "created_at": "2026-10-23T05:18:34.406444+00:00"
+    },
+    {
+        "id": "43e64ef6-0c7f-40d6-8a99-cd66a51af1a5",
+        "bill_no": "312",
+        "date": "2026-10-22",
+        "student_name": "Dhanu kumar ",
+        "class": "UKG",
+        "guardian_name": "Chutun shrma ",
+        "fees_paid_months": "July ",
+        "payment_mode": "Cash",
+        "amount_paid": 500,
+        "remaining_dues": 1000,
+        "pending_dues_months": "August September ",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 1000
+            }
+        ],
+        "total_amount": 1500,
+        "created_at": "2026-10-23T05:13:22.636546+00:00"
+    },
+    {
+        "id": "59d8457f-82ba-4e96-b6b7-b7678f93d00b",
+        "bill_no": "311",
+        "date": "2026-10-23",
+        "student_name": "Rishabh kumar +kriti kumari ",
+        "class": "I",
+        "guardian_name": "Chotan Thakur",
+        "fees_paid_months": "August ",
+        "payment_mode": "Online",
+        "amount_paid": 1000,
+        "remaining_dues": 1000,
+        "pending_dues_months": "September ",
+        "particulars": [
+            {
+                "qty": 2,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 2,
+                "name": "Dues Fee",
+                "amount": 500
+            }
+        ],
+        "total_amount": 2000,
+        "created_at": "2026-10-23T05:06:37.541875+00:00"
+    },
+    {
+        "id": "db92861e-d099-4cc6-bffe-93e7f898f61f",
+        "bill_no": "310",
+        "date": "2026-10-13",
+        "student_name": "Satyam kumar ",
+        "class": "UKG",
+        "guardian_name": "Sakindar kumar ",
+        "fees_paid_months": "September ",
+        "payment_mode": "Online",
+        "amount_paid": 900,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Conveyance",
+                "amount": 400
+            }
+        ],
+        "total_amount": 900,
+        "created_at": "2026-10-14T04:44:27.572356+00:00"
+    },
+    {
+        "id": "7846e03f-7f46-4796-aca0-8810500dc5a2",
+        "bill_no": "309",
+        "date": "2026-10-12",
+        "student_name": "Deepshikha +Akriti kumari ",
+        "class": "UKG",
+        "guardian_name": "Deepak kumar ",
+        "fees_paid_months": "September ",
+        "payment_mode": "Online",
+        "amount_paid": 1000,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 2,
+                "name": "Monthly Fee",
+                "amount": 500
+            }
+        ],
+        "total_amount": 1000,
+        "created_at": "2026-10-12T04:52:02.055481+00:00"
+    },
+    {
+        "id": "f303fc3c-f37b-414b-bd41-cde8fc6f67da",
+        "bill_no": "308",
+        "date": "2026-10-10",
+        "student_name": "Aditya kumar ",
+        "class": "LKG",
+        "guardian_name": "Asharfi mahato ",
+        "fees_paid_months": "August ",
+        "payment_mode": "Online",
+        "amount_paid": 500,
+        "remaining_dues": 0,
+        "pending_dues_months": "September ",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            }
+        ],
+        "total_amount": 500,
+        "created_at": "2026-10-10T06:03:50.88571+00:00"
+    },
+    {
+        "id": "29a9fa1c-481a-41e5-98a1-9155cf182965",
+        "bill_no": "307",
+        "date": "2026-10-10",
+        "student_name": "Palak+utkarsh kumar ",
+        "class": "I",
+        "guardian_name": "Mahesh thakur ",
+        "fees_paid_months": "August ",
+        "payment_mode": "Cash",
+        "amount_paid": 900,
+        "remaining_dues": 900,
+        "pending_dues_months": "September ",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 900
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 900
+            }
+        ],
+        "total_amount": 1800,
+        "created_at": "2026-10-10T06:00:29.342154+00:00"
+    },
+    {
+        "id": "10c0a70b-641f-46ea-be04-9ffed6d19872",
+        "bill_no": "306",
+        "date": "2026-10-09",
+        "student_name": "Reetu kumari ",
+        "class": "Nursery",
+        "guardian_name": "Manjeet Thakur",
+        "fees_paid_months": "September ",
+        "payment_mode": "Cash",
+        "amount_paid": 500,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            }
+        ],
+        "total_amount": 500,
+        "created_at": "2026-10-09T05:49:11.609619+00:00"
+    },
+    {
+        "id": "f87aca38-58b8-418a-8936-49ec3ef6b46c",
+        "bill_no": "305",
+        "date": "2026-10-09",
+        "student_name": "Deepika kumari",
+        "class": "Nursery",
+        "guardian_name": "Manjeet Thakur",
+        "fees_paid_months": "July ",
+        "payment_mode": "Cash",
+        "amount_paid": 500,
+        "remaining_dues": 1000,
+        "pending_dues_months": "August September ",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 1000
+            }
+        ],
+        "total_amount": 1500,
+        "created_at": "2026-10-09T05:31:48.95604+00:00"
+    },
+    {
+        "id": "52911a03-a4f3-4e39-be8d-13e247b5363a",
+        "bill_no": "304",
+        "date": "2026-10-09",
+        "student_name": "Diksha kumari",
+        "class": "LKG",
+        "guardian_name": "Pankaj kumar ",
+        "fees_paid_months": "September ",
+        "payment_mode": "Cash",
+        "amount_paid": 500,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            }
+        ],
+        "total_amount": 500,
+        "created_at": "2026-10-09T04:29:43.445902+00:00"
+    },
+    {
+        "id": "ac160521-4fa3-4344-8ebb-bdcc355adf59",
+        "bill_no": "303",
+        "date": "2026-10-08",
+        "student_name": "Pintu kumar ",
+        "class": "LKG",
+        "guardian_name": "Vinay mistri",
+        "fees_paid_months": "June July ",
+        "payment_mode": "Online",
+        "amount_paid": 1000,
+        "remaining_dues": 1000,
+        "pending_dues_months": "August September ",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 1000
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 1000
+            }
+        ],
+        "total_amount": 2000,
+        "created_at": "2026-10-08T16:42:03.41994+00:00"
+    },
+    {
+        "id": "a8ccf02e-84a8-4131-be7f-6634cb75396a",
+        "bill_no": "302",
+        "date": "2026-10-07",
+        "student_name": "Kriti kumari",
+        "class": "Nursery",
+        "guardian_name": "Alok kumar",
+        "fees_paid_months": "August September ",
+        "payment_mode": "Cash",
+        "amount_paid": 1000,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 1000
+            }
+        ],
+        "total_amount": 1000,
+        "created_at": "2026-10-07T06:54:45.140868+00:00"
+    },
+    {
+        "id": "076bba9f-76ce-468e-a450-5f51f677c34d",
+        "bill_no": "301",
+        "date": "2026-10-07",
+        "student_name": "Amisha kumari ",
+        "class": "Nursery",
+        "guardian_name": "Rakesh Thakur",
+        "fees_paid_months": "August ",
+        "payment_mode": "Cash",
+        "amount_paid": 500,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            }
+        ],
+        "total_amount": 500,
+        "created_at": "2026-10-07T06:49:17.87526+00:00"
+    },
+    {
+        "id": "7e650c12-d70d-4a59-b973-aab0160f8446",
+        "bill_no": "300",
+        "date": "2026-10-06",
+        "student_name": "Rishabh kumar ",
+        "class": "Nursery",
+        "guardian_name": "Vikash kumar ",
+        "fees_paid_months": "July +August +September ",
+        "payment_mode": "Cash",
+        "amount_paid": 2700,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 1500
+            },
+            {
+                "qty": 1,
+                "name": "Conveyance",
+                "amount": 1200
+            }
+        ],
+        "total_amount": 2700,
+        "created_at": "2026-10-07T06:41:38.070449+00:00"
+    },
+    {
+        "id": "4c07ac1c-7ceb-4b63-a271-530e6582f49e",
+        "bill_no": "299",
+        "date": "2026-10-06",
+        "student_name": "Arayan+Arushi kumari ",
+        "class": "Nursery",
+        "guardian_name": "Shashibusan Sha ",
+        "fees_paid_months": "July",
+        "payment_mode": "Online",
+        "amount_paid": 1000,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 1000
+            }
+        ],
+        "total_amount": 1000,
+        "created_at": "2026-10-07T06:32:41.479543+00:00"
+    },
+    {
+        "id": "0adcfbed-0e65-4267-b342-138238b4c16b",
+        "bill_no": "298",
+        "date": "2026-10-06",
+        "student_name": "Aryan+Arushi kumar i",
+        "class": "Nursery",
+        "guardian_name": "Shashibusan Thakur",
+        "fees_paid_months": "May+june",
+        "payment_mode": "Online",
+        "amount_paid": 2000,
+        "remaining_dues": 3500,
+        "pending_dues_months": "3500",
+        "particulars": [
+            {
+                "qty": 2,
+                "name": "Monthly Fee",
+                "amount": 1000
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 3500
+            }
+        ],
+        "total_amount": 5500,
+        "created_at": "2026-10-07T06:27:57.911896+00:00"
+    },
+    {
+        "id": "ad2c827a-1dd7-4a51-b209-8714bc584dd2",
+        "bill_no": "297",
+        "date": "2026-10-06",
+        "student_name": "Praveen kumar ",
+        "class": "UKG",
+        "guardian_name": "Avadhesh sah",
+        "fees_paid_months": "September ",
+        "payment_mode": "Cash",
+        "amount_paid": 500,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            }
+        ],
+        "total_amount": 500,
+        "created_at": "2026-10-06T06:13:17.618984+00:00"
+    },
+    {
+        "id": "13d84339-e2b4-4824-8a63-5ab2f575e3d8",
+        "bill_no": "296",
+        "date": "2026-10-05",
+        "student_name": "Simaran+shivani",
+        "class": "I",
+        "guardian_name": "Tuntun shrma",
+        "fees_paid_months": "September ",
+        "payment_mode": "Cash",
+        "amount_paid": 1000,
+        "remaining_dues": 0,
+        "pending_dues_months": "No",
+        "particulars": [
+            {
+                "qty": 2,
+                "name": "Monthly Fee",
+                "amount": 500
+            }
+        ],
+        "total_amount": 1000,
+        "created_at": "2026-10-06T06:07:21.323939+00:00"
+    },
+    {
+        "id": "99a74b7b-d659-4810-b4c0-a6e872595ff8",
+        "bill_no": "295",
+        "date": "2026-10-06",
+        "student_name": "Ahil Ahmad ",
+        "class": "LKG",
+        "guardian_name": "Umar Ahmad ",
+        "fees_paid_months": "September ",
+        "payment_mode": "Cash",
+        "amount_paid": 500,
+        "remaining_dues": 0,
+        "pending_dues_months": "",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            }
+        ],
+        "total_amount": 500,
+        "created_at": "2026-10-06T05:59:53.179898+00:00"
+    },
+    {
+        "id": "83ea0102-13f8-4064-83ea-00e49360a3fc",
+        "bill_no": "294",
+        "date": "2026-10-06",
+        "student_name": "Tinku kumar ",
+        "class": "Nursery",
+        "guardian_name": "Mannish kumar ",
+        "fees_paid_months": "June ",
+        "payment_mode": "Online",
+        "amount_paid": 500,
+        "remaining_dues": 1500,
+        "pending_dues_months": "July +August +September ",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 1500
+            }
+        ],
+        "total_amount": 2000,
+        "created_at": "2026-10-06T05:53:30.105318+00:00"
+    },
+    {
+        "id": "ad994e25-f804-4acb-bca7-b277e650a5f6",
+        "bill_no": "293",
+        "date": "2026-10-01",
+        "student_name": "Pratyush kumar ",
+        "class": "Nursery",
+        "guardian_name": "Vikash kumar",
+        "fees_paid_months": "August +September ",
+        "payment_mode": "Cash",
+        "amount_paid": 1000,
+        "remaining_dues": 0,
+        "pending_dues_months": "No",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 1000
+            }
+        ],
+        "total_amount": 1000,
+        "created_at": "2026-10-01T08:12:55.041323+00:00"
+    },
+    {
+        "id": "59406074-569d-46ab-98ee-c0160a6b0f78",
+        "bill_no": "292",
+        "date": "2026-10-01",
+        "student_name": "Someshawar kumar ",
+        "class": "LKG",
+        "guardian_name": "Chhamkilo mahato",
+        "fees_paid_months": "August+September ",
+        "payment_mode": "Cash",
+        "amount_paid": 1100,
+        "remaining_dues": 0,
+        "pending_dues_months": "No",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 1000
+            },
+            {
+                "qty": 1,
+                "name": "Dress",
+                "amount": 100
+            }
+        ],
+        "total_amount": 1100,
+        "created_at": "2026-10-01T07:14:07.214535+00:00"
+    },
+    {
+        "id": "06691035-0834-437b-bb22-decfaa2d2358",
+        "bill_no": "291",
+        "date": "2026-09-30",
+        "student_name": "Soumya kumari",
+        "class": "I",
+        "guardian_name": "Brajesh sharma",
+        "fees_paid_months": "July",
+        "payment_mode": "Cash",
+        "amount_paid": 2800,
+        "remaining_dues": 3550,
+        "pending_dues_months": "August ",
+        "particulars": [
+            {
+                "qty": 2,
+                "name": "Monthly Fee",
+                "amount": 500
+            },
+            {
+                "qty": 1,
+                "name": "Dues Fee",
+                "amount": 700
+            },
+            {
+                "qty": 3,
+                "name": "Conveyance",
+                "amount": 350
+            },
+            {
+                "qty": 3,
+                "name": "Dress",
+                "amount": 1200
+            }
+        ],
+        "total_amount": 6350,
+        "created_at": "2026-09-30T04:26:53.870404+00:00"
+    },
+    {
+        "id": "9c920fc8-5dac-46ee-9b3d-15c09c41062f",
+        "bill_no": "290",
+        "date": "2026-09-28",
+        "student_name": "Radheshya kumar ",
+        "class": "LKG",
+        "guardian_name": "Khenari mahato",
+        "fees_paid_months": "July+August ",
+        "payment_mode": "Online",
+        "amount_paid": 1000,
+        "remaining_dues": 0,
+        "pending_dues_months": "No",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Monthly Fee",
+                "amount": 1000
+            }
+        ],
+        "total_amount": 1000,
+        "created_at": "2026-09-28T04:21:33.556334+00:00"
+    },
+    {
+        "id": "85c4792a-b837-4015-ab00-cc37e699e75d",
+        "bill_no": "289",
+        "date": "2026-09-24",
+        "student_name": "Shivam kumar ",
+        "class": "II",
+        "guardian_name": "Shivjee Tiwari ",
+        "fees_paid_months": "Sep",
+        "payment_mode": "Online",
+        "amount_paid": 400,
+        "remaining_dues": 0,
+        "pending_dues_months": "No",
+        "particulars": [
+            {
+                "qty": 1,
+                "name": "Dress",
+                "amount": 400
+            }
+        ],
+        "total_amount": 400,
+        "created_at": "2026-09-24T05:27:22.105035+00:00"
+    }
+]
