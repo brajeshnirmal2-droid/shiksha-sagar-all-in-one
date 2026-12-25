@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { resolveSyncColumns } from './settings';
 
 // All attendance + roster data lives in hidden sync rows inside the working
 // `receipts` table (the one collection the Data API reliably exposes in this
@@ -83,17 +84,19 @@ function newId(): string {
 }
 
 async function readSyncRows(studentName: string, dates?: string[]): Promise<SyncRow[]> {
+  const { monthsCol } = await resolveSyncColumns();
   let q = supabase
     .from('receipts')
-    .select('id, bill_date, months')
+    .select(`id, bill_date, ${monthsCol}`)
     .eq('bill_no', SYNC_BILL_NO)
     .eq('student_name', studentName);
   if (dates && dates.length > 0) q = q.in('bill_date', dates);
   const { data, error } = await q;
   if (error) throw new Error(error.message);
-  return ((data || []) as unknown as SyncRow[]).map((r) => ({
-    ...r,
-    bill_date: (r.bill_date || '').slice(0, 10),
+  return ((data || []) as unknown as Record<string, unknown>[]).map((r) => ({
+    id: String(r.id),
+    bill_date: String(r.bill_date || '').slice(0, 10),
+    months: String(r[monthsCol] ?? '[]'),
   }));
 }
 
@@ -102,6 +105,7 @@ async function writeSyncRow(
   billDate: string,
   months: string
 ): Promise<boolean> {
+  const { monthsCol } = await resolveSyncColumns();
   const { data } = await supabase
     .from('receipts')
     .select('id')
@@ -113,20 +117,21 @@ async function writeSyncRow(
   if (data) {
     const { error } = await supabase
       .from('receipts')
-      .update({ months })
+      .update({ [monthsCol]: months })
       .eq('id', (data as unknown as { id: string }).id);
     return !error;
   }
-  const { error } = await supabase.from('receipts').insert({
+  const payload: Record<string, unknown> = {
     bill_no: SYNC_BILL_NO,
     bill_date: billDate,
     student_name: studentName,
     standard: '',
     guardian_name: '',
-    months,
     payment_mode: 'cash',
     total_amount: 0,
-  });
+  };
+  payload[monthsCol] = months;
+  const { error } = await supabase.from('receipts').insert(payload);
   return !error;
 }
 

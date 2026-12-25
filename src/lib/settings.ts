@@ -52,22 +52,61 @@ function parseMarkerMonths(months: string | null | undefined): SchoolSettings | 
   };
 }
 
+// The live receipts table's column for the months payload differs between
+// environments (fees_paid_months vs months), and the schema cache may not
+// reflect either. Probe once per session and cache which column actually
+// exists so hidden sync rows always write to a real column.
+interface SyncColumns {
+  monthsCol: string;
+  dueCol: string;
+}
+
+let syncCols: SyncColumns | null = null;
+
+async function probeColumn(col: string): Promise<boolean> {
+  const { error } = await supabase.from('receipts').select(col).limit(1);
+  return !error;
+}
+
+export async function resolveSyncColumns(): Promise<SyncColumns> {
+  if (syncCols) return syncCols;
+  const monthsCandidates = ['fees_paid_months', 'months'];
+  const dueCandidates = ['fees_due_months', 'due_months', 'pending_dues_months'];
+  let monthsCol = 'fees_paid_months';
+  for (const c of monthsCandidates) {
+    if (await probeColumn(c)) {
+      monthsCol = c;
+      break;
+    }
+  }
+  let dueCol = '';
+  for (const c of dueCandidates) {
+    if (await probeColumn(c)) {
+      dueCol = c;
+      break;
+    }
+  }
+  syncCols = { monthsCol, dueCol };
+  return syncCols;
+}
+
 // Reads settings from the marker row inside the receipts table — the one
 // channel visible on every device despite the project's stale schema cache.
 // Always picks the most recently updated marker row, then mirrors it locally.
 // Falls back to the local mirror (or defaults) when unreachable.
 export async function fetchSettings(): Promise<{ settings: SchoolSettings; source: 'cloud' | 'local' }> {
   try {
+    const { monthsCol } = await resolveSyncColumns();
     const { data, error } = await supabase
       .from('receipts')
-      .select('months')
+      .select(monthsCol)
       .eq('bill_no', SETTINGS_BILL_NO)
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
     if (!error && data) {
       const parsed = parseMarkerMonths(
-        (data as unknown as { months: string | null }).months
+        (data as unknown as Record<string, string | null>)[monthsCol]
       );
       if (parsed) {
         saveLocalSettings(parsed);
@@ -90,6 +129,7 @@ export async function persistSettings(
   const monthsValue = `${s.adminPassword}|${s.staffPassword}|${s.schoolName}|${s.teacherPassword}`;
   const fail = (error: string) => ({ ok: true, cloud: false, error });
   try {
+    const { monthsCol, dueCol } = await resolveSyncColumns();
     const { data, error: selErr } = await supabase
       .from('receipts')
       .select('id')
@@ -99,7 +139,10 @@ export async function persistSettings(
     if (rows.length > 0) {
       const updates = await Promise.all(
         rows.map((row) =>
-          supabase.from('receipts').update({ months: monthsValue }).eq('id', row.id)
+          supabase
+            .from('receipts')
+            .update({ [monthsCol]: monthsValue })
+            .eq('id', row.id)
         )
       );
       const firstError = updates.find((u) => u.error)?.error;
@@ -107,19 +150,20 @@ export async function persistSettings(
         ? fail(firstError.message)
         : { ok: true, cloud: true, error: '' };
     }
-    const { error: insertError } = await supabase.from('receipts').insert({
+    const payload: Record<string, unknown> = {
       bill_no: SETTINGS_BILL_NO,
       bill_date: '1970-01-01',
       student_name: '__SETTINGS__',
       standard: '',
       guardian_name: '',
-      months: monthsValue,
       payment_mode: 'cash',
       amount_paid: 0,
       remaining_dues: 0,
-      due_months: '',
       total_amount: 0,
-    });
+    };
+    payload[monthsCol] = monthsValue;
+    if (dueCol) payload[dueCol] = '';
+    const { error: insertError } = await supabase.from('receipts').insert(payload);
     return insertError
       ? fail(insertError.message)
       : { ok: true, cloud: true, error: '' };
