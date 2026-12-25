@@ -79,15 +79,11 @@ export default function AdminSettings({ accessKey }: Props) {
     const result = await persistSettings(next);
     setSaving(false);
 
-    if (!result.ok) {
-      setError('Could not update passwords. Please try again.');
+    if (!result.cloud) {
+      setError('Could not reach the database — passwords saved on this device only. Other phones will keep the old passwords. Check your connection and save again.');
       return;
     }
-    setSuccess(
-      result.cloud
-        ? 'Passwords updated! All phones will use the new passwords at next login.'
-        : 'Passwords saved on this device only — cloud sync unavailable. Other phones keep the old passwords.'
-    );
+    setSuccess('Passwords updated! All phones will use the new passwords at next login.');
     setAdminPass('');
     setStaffPass('');
     setTeacherPass('');

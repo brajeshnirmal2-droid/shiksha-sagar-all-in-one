@@ -15,6 +15,7 @@ export default function Login({ onLogin }: Props) {
   const [schoolName, setSchoolName] = useState('Shiksha Sagar Academy');
   const [clickCount, setClickCount] = useState(0);
   const [unlockHint, setUnlockHint] = useState(false);
+  const [syncWarning, setSyncWarning] = useState('');
 
   useEffect(() => {
     if (clickCount === 0) return;
@@ -38,6 +39,7 @@ export default function Login({ onLogin }: Props) {
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setSyncWarning('');
 
     if (!key.trim()) {
       setError('Please enter the School Access Key');
@@ -47,9 +49,13 @@ export default function Login({ onLogin }: Props) {
     setLoading(true);
     const entered = key.trim();
 
-    // Verification: cloud settings when reachable, local mirror otherwise,
-    // with the default keys always honored as a final fallback.
-    const { settings } = await fetchSettings();
+    // Always validate against the freshest cloud settings row so a password
+    // changed on another phone takes effect here immediately. Falls back to
+    // this device's mirror (or the built-in defaults) when offline.
+    const { settings, source } = await fetchSettings();
+    if (source === 'local') {
+      setSyncWarning('Offline: checking against passwords saved on this device. Connect to sync the latest.');
+    }
     let resolvedRole: Role | null = null;
     if (entered === settings.adminPassword) resolvedRole = 'admin';
     else if (entered === settings.staffPassword) resolvedRole = 'staff';
@@ -151,6 +157,12 @@ export default function Login({ onLogin }: Props) {
           {unlockHint && (
             <div className="mt-4 rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 text-center text-xs text-gray-500">
               Admin mode available. Enter the admin key above.
+            </div>
+          )}
+
+          {syncWarning && (
+            <div className="mt-4 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-center text-xs text-amber-700">
+              {syncWarning}
             </div>
           )}
 
