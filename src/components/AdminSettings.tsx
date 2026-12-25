@@ -80,10 +80,12 @@ export default function AdminSettings({ accessKey }: Props) {
     setSaving(false);
 
     if (!result.cloud) {
-      setError('Could not reach the database — passwords saved on this device only. Other phones will keep the old passwords. Check your connection and save again.');
+      setError(
+        `Passwords saved on this device only — database sync failed: ${result.error || 'unknown error'}. Check your connection and save again.`
+      );
       return;
     }
-    setSuccess('Passwords updated! All phones will use the new passwords at next login.');
+    setSuccess('Passwords saved & synced across all phones!');
     setAdminPass('');
     setStaffPass('');
     setTeacherPass('');

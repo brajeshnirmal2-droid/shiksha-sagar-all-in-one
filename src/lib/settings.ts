@@ -83,15 +83,18 @@ export async function fetchSettings(): Promise<{ settings: SchoolSettings; sourc
 // Saves to the marker row so every device sees the new passwords at next
 // login. Updates EVERY marker row (in case duplicates ever appeared) so no
 // device can read a stale one, and mirrors locally for instant effect here.
-export async function persistSettings(s: SchoolSettings): Promise<{ ok: boolean; cloud: boolean }> {
+export async function persistSettings(
+  s: SchoolSettings
+): Promise<{ ok: boolean; cloud: boolean; error: string }> {
   saveLocalSettings(s);
   const monthsValue = `${s.adminPassword}|${s.staffPassword}|${s.schoolName}|${s.teacherPassword}`;
+  const fail = (error: string) => ({ ok: true, cloud: false, error });
   try {
-    const { data, error } = await supabase
+    const { data, error: selErr } = await supabase
       .from('receipts')
       .select('id')
       .eq('bill_no', SETTINGS_BILL_NO);
-    if (error) return { ok: true, cloud: false };
+    if (selErr) return fail(selErr.message);
     const rows = ((data || []) as unknown as { id: string }[]);
     if (rows.length > 0) {
       const updates = await Promise.all(
@@ -99,7 +102,10 @@ export async function persistSettings(s: SchoolSettings): Promise<{ ok: boolean;
           supabase.from('receipts').update({ months: monthsValue }).eq('id', row.id)
         )
       );
-      return { ok: true, cloud: updates.every((u) => !u.error) };
+      const firstError = updates.find((u) => u.error)?.error;
+      return firstError
+        ? fail(firstError.message)
+        : { ok: true, cloud: true, error: '' };
     }
     const { error: insertError } = await supabase.from('receipts').insert({
       bill_no: SETTINGS_BILL_NO,
@@ -114,8 +120,10 @@ export async function persistSettings(s: SchoolSettings): Promise<{ ok: boolean;
       due_months: '',
       total_amount: 0,
     });
-    return { ok: true, cloud: !insertError };
-  } catch {
-    return { ok: true, cloud: false };
+    return insertError
+      ? fail(insertError.message)
+      : { ok: true, cloud: true, error: '' };
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : 'Unknown network error.');
   }
 }
