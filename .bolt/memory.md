@@ -18,6 +18,7 @@
   - Full-screen student profile page: Back button, header status card, SVG donut, fee month grid (JAN–DEC green/red), payment history table, date-wise attendance log.
   - Two-step attendance flow: pick date/class/teacher (with substitute note) → "Mark Teacher Present & Unlock Class" → student list unlocks; one-tap P/A marking + WhatsApp Guardian buttons.
   - Role-based navigation gating controls which tabs render.
+  - Teacher role in Attendance tab: "+ Add Student" button (pre-set to their selected class; Name, Class, Guardian Name, Mobile No.) with all edit/delete controls hidden.
 
 ## Decisions, constraints & rationale
 
@@ -25,9 +26,10 @@
 - All React hooks (e.g., `useMemo`) must be explicitly imported from 'react' — a past build broke on missing imports across App.tsx, Attendance.tsx, StudentProfile.tsx, Dashboard.tsx, PendingDues.tsx.
 - **Storage architecture (critical):** the live database only exposes the `receipts` table — dedicated tables like `teacher_attendance` are invisible to the app's Data API. Therefore ALL non-receipt data (students roster, teacher attendance, student attendance, and all 3 role passwords) is stored as **hidden sync rows inside the receipts table** (same pattern as settings), marked with a special internal bill number and filtered out of every receipt list, fee total, dashboard count, and search. Settings rows use only columns that actually exist in the live table (`months`, `bill_date`, `standard`) — earlier writes to nonexistent columns (`fees_paid_months`, `date`, `class`) silently broke password sync.
 - Everything is mirrored to localStorage per device so the app works offline and re-syncs; hidden rows are purely additive and never alter existing receipt data.
-- Authentication credentials exist and sync via hidden settings rows; passwords changeable in Admin Settings — never store actual passwords, tokens, or demo credentials in code or memory.
+- **Password sync (verified):** saving any of the 3 passwords in Admin Settings writes directly to the hidden settings row in the receipts table (updating duplicates too); Login always fetches the latest row from the database before validating, so password changes propagate to all devices immediately. Save failures surface a plain error message in Settings instead of implying success.
+- **Role permissions:** only Admin can edit/delete students, attendance, or receipts. Attendance Teacher can add students to the roster and save today's marks via the unlock flow, but cannot modify past attendance; the full roster manager is Admin-only.
 - Share-link helper functions have multiple signatures (single fee-reminder vs mobile-number attendance version); call the correct one per context.
-- Teacher password stored in a dedicated hidden settings row, decoupled from the marker-months encoding; Admin/Staff password mechanism untouched.
+- Authentication credentials exist and sync via hidden settings rows; passwords changeable in Admin Settings — never store actual passwords, tokens, or demo credentials in code or memory.
 
 ## Open questions & assumptions
 

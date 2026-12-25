@@ -338,21 +338,21 @@ export default function AttendanceTab({ role }: Props) {
                   className="w-full rounded-lg border border-gray-300 pl-9 pr-3.5 py-2.5 text-sm focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
                 />
               </div>
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => setShowRoster((v) => !v)}
-                  className="flex items-center justify-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold px-4 py-2.5 rounded-lg transition"
-                >
-                  <Pencil size={14} /> Manage Students
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setShowRoster((v) => !v)}
+                className="flex items-center justify-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold px-4 py-2.5 rounded-lg transition"
+              >
+                {isAdmin ? <><Pencil size={14} /> Manage Students</> : <><Plus size={14} /> Add Student</>}
+              </button>
             </div>
 
-            {isAdmin && showRoster && (
+            {showRoster && (
               <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 mb-4 space-y-2">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Student Roster (all classes)</p>
+                  <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                    {isAdmin ? 'Student Roster (all classes)' : `Add a New Student to Class ${klass}`}
+                  </p>
                   <button
                     type="button"
                     onClick={() => setEditingStudent({ id: '', name: '', standard: klass, guardian_name: '', guardian_mobile: '' })}
@@ -368,22 +368,24 @@ export default function AttendanceTab({ role }: Props) {
                         <p className="font-medium text-gray-700 truncate">{s.name} <span className="text-xs text-gray-400">({s.standard})</span></p>
                         <p className="text-xs text-gray-400 truncate">Guardian: {s.guardian_name || '—'} {s.guardian_mobile && `| ${s.guardian_mobile}`}</p>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                        <button
-                          type="button"
-                          onClick={() => setEditingStudent({ id: s.id, name: s.name, standard: s.standard, guardian_name: s.guardian_name, guardian_mobile: s.guardian_mobile })}
-                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
-                        >
-                          <Pencil size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteStudent(s.id)}
-                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
+                        {isAdmin && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setEditingStudent({ id: s.id, name: s.name, standard: s.standard, guardian_name: s.guardian_name, guardian_mobile: s.guardian_mobile })}
+                              className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                            >
+                              <Pencil size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteStudent(s.id)}
+                              className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </>
+                        )}
                     </div>
                   ))}
                   {students.length === 0 && (
@@ -513,7 +515,7 @@ export default function AttendanceTab({ role }: Props) {
               })}
               {filteredDraft.length === 0 && (
                 <div className="text-center py-8 text-sm text-gray-400">
-                  {search ? 'No student matches your search.' : `No students in Class ${klass}.${isAdmin ? ' Use "Manage Students" to add.' : ' Ask Admin to add students.'}`}
+                  {search ? 'No student matches your search.' : `No students in Class ${klass}. Use "Add Student" to add one.`}
                 </div>
               )}
             </div>
