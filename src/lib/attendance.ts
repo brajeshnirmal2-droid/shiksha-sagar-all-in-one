@@ -128,6 +128,8 @@ async function writeSyncRow(
     standard: '',
     guardian_name: '',
     payment_mode: 'cash',
+    amount_paid: 0,
+    remaining_dues: 0,
     total_amount: 0,
   };
   payload[monthsCol] = months;
@@ -302,6 +304,23 @@ export async function saveStudentAttendance(rows: {
       await writeSyncRow(SYNC_SATT, d, JSON.stringify(mirror[d] || []));
     } catch {
       // mirror already updated
+    }
+  }
+}
+
+export async function deleteStudentAttendance(id: string): Promise<void> {
+  const mirror = lsGet<Record<string, StudentAttendance[]>>(LS_SATT, {});
+  for (const [date, dayList] of Object.entries(mirror)) {
+    const filtered = dayList.filter((x) => x.id !== id);
+    if (filtered.length !== dayList.length) {
+      mirror[date] = filtered;
+      lsSet(LS_SATT, mirror);
+      try {
+        await writeSyncRow(SYNC_SATT, date, JSON.stringify(filtered));
+      } catch {
+        // mirror already updated
+      }
+      return;
     }
   }
 }

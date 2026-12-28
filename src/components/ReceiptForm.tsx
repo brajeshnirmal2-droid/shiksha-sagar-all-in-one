@@ -9,6 +9,7 @@ import {
 } from '@/types/receipt';
 import { supabase } from '@/lib/supabase';
 import { studentPendingBefore } from '@/lib/students';
+import { saveSignature, loadSignature } from '@/lib/signatures';
 import SignaturePad from './SignaturePad';
 import ReceiptPreview from './ReceiptPreview';
 
@@ -43,6 +44,7 @@ export default function ReceiptForm({ receipts, collectPrefill, onSaved, editing
     if (editingReceipt) {
       const { id, created_at, ...rest } = editingReceipt;
       setForm(rest);
+      setSignature(loadSignature(editingReceipt.bill_no));
       return;
     }
     if (collectPrefill) {
@@ -53,9 +55,11 @@ export default function ReceiptForm({ receipts, collectPrefill, onSaved, editing
         standard: collectPrefill.standard,
         guardian_name: collectPrefill.guardianName,
       });
+      setSignature(null);
       return;
     }
     setForm(emptyReceiptInput());
+    setSignature(null);
   }, [editingReceipt, collectPrefill]);
 
   const total = useMemo(() => calculateTotal(form), [form]);
@@ -122,35 +126,23 @@ export default function ReceiptForm({ receipts, collectPrefill, onSaved, editing
     }
 
     setSaving(true);
-    const payload = receiptInputToLive({ ...form, total_amount: total, collector_signature: signature });
+    // The live table has no collector_signature column — keep the image on
+    // this device (keyed by bill no) and send only verified columns.
+    saveSignature(form.bill_no, signature);
+    const payload = receiptInputToLive({ ...form, total_amount: total });
 
     if (editingReceipt) {
-      let { error: updateError } = await supabase
+      const { error: updateError } = await supabase
         .from('receipts')
         .update(payload)
         .eq('id', editingReceipt.id);
-      if (updateError) {
-        // Fallback: the signature column may not be visible to the API yet
-        const { collector_signature, ...withoutSig } = payload;
-        const retry = await supabase
-          .from('receipts')
-          .update(withoutSig)
-          .eq('id', editingReceipt.id);
-        if (retry.error) updateError = retry.error;
-      }
       if (updateError) {
         setError(updateError.message);
         setSaving(false);
         return;
       }
     } else {
-      let { error: insertError } = await supabase.from('receipts').insert(payload);
-      if (insertError) {
-        // Fallback: save the receipt without the signature rather than losing it
-        const { collector_signature, ...withoutSig } = payload;
-        const retry = await supabase.from('receipts').insert(withoutSig);
-        if (retry.error) insertError = retry.error;
-      }
+      const { error: insertError } = await supabase.from('receipts').insert(payload);
       if (insertError) {
         setError(insertError.message);
         setSaving(false);

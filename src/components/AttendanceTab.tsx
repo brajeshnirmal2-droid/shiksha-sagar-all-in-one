@@ -8,7 +8,7 @@ import {
   type StudentRecord, type TeacherAttendance, type StudentAttendance,
   type AttendanceStatus, fetchStudents, upsertStudent, deleteStudent,
   fetchTeacherAttendance, saveTeacherAttendance, fetchStudentAttendance,
-  saveStudentAttendance, attendanceAlertMessage,
+  saveStudentAttendance, deleteStudentAttendance, attendanceAlertMessage,
   whatsappUrl,
 } from '@/lib/attendance';
 
@@ -188,6 +188,16 @@ export default function AttendanceTab({ role }: Props) {
       setStudents(await fetchStudents());
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not delete student.');
+    }
+  };
+
+  const handleDeleteMark = async (id: string) => {
+    setError('');
+    try {
+      await deleteStudentAttendance(id);
+      setHistory(await fetchStudentAttendance([attDate]));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not delete attendance record.');
     }
   };
 
@@ -558,6 +568,16 @@ export default function AttendanceTab({ role }: Props) {
                 }`}
               >
                 {h.student_name}: {h.status === 'present' ? 'P' : 'A'}
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteMark(h.id)}
+                    className="ml-0.5 text-current/60 hover:text-red-600"
+                    title="Delete this attendance record (Admin only)"
+                  >
+                    <Trash2 size={11} />
+                  </button>
+                )}
               </span>
             ))}
           </div>

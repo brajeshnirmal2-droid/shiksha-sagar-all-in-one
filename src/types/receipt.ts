@@ -1,3 +1,5 @@
+import { loadSignature } from '@/lib/signatures';
+
 export interface Receipt {
   id: string;
   bill_no: string;
@@ -146,7 +148,7 @@ export function liveRowToReceipt(row: LiveReceiptRow): Receipt {
     payment_mode: (row.payment_mode || 'Cash').toLowerCase() === 'online' ? 'online' : 'cash',
     ...fees,
     total_amount: Number(row.total_amount) || 0,
-    collector_signature: (row as { collector_signature?: string | null }).collector_signature ?? null,
+    collector_signature: loadSignature(row.bill_no ?? ''),
     created_at: row.created_at ?? '',
   };
 }
@@ -171,7 +173,6 @@ export function receiptInputToLive(input: ReceiptInput): Record<string, unknown>
     particulars,
     total_amount: input.total_amount,
   };
-  if (input.collector_signature) live.collector_signature = input.collector_signature;
   return live;
 }
 
