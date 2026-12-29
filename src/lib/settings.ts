@@ -52,42 +52,59 @@ function parseMarkerMonths(months: string | null | undefined): SchoolSettings | 
   };
 }
 
-// The live receipts table's column for the months payload differs between
-// environments (fees_paid_months vs months), and the schema cache may not
-// reflect either. Probe once per session and cache which column actually
-// exists so hidden sync rows always write to a real column.
-interface SyncColumns {
+// The live receipts table's real column names can differ from the migration
+// files (e.g. `date` vs `bill_date`, `class` vs `standard`), and the schema
+// cache may not reflect either. Detect every column once per session by
+// probing candidates, seeded with the names the working receipt flow uses,
+// so hidden sync rows only ever touch columns that actually exist.
+export interface LiveColumns {
+  billNo: string;
+  dateCol: string;
+  studentName: string;
+  classCol: string;
+  guardianCol: string;
   monthsCol: string;
   dueCol: string;
+  paymentMode: string;
+  amountPaid: string;
+  remainingDues: string;
+  totalAmount: string;
+  createdAt: string;
 }
 
-let syncCols: SyncColumns | null = null;
+let liveCols: LiveColumns | null = null;
 
-async function probeColumn(col: string): Promise<boolean> {
-  const { error } = await supabase.from('receipts').select(col).limit(1);
-  return !error;
+async function firstExistingColumn(candidates: string[]): Promise<string> {
+  for (const c of candidates) {
+    const { error } = await supabase.from('receipts').select(c).limit(1);
+    if (!error) return c;
+  }
+  return '';
 }
 
-export async function resolveSyncColumns(): Promise<SyncColumns> {
-  if (syncCols) return syncCols;
-  const monthsCandidates = ['fees_paid_months', 'months'];
-  const dueCandidates = ['fees_due_months', 'due_months', 'pending_dues_months'];
-  let monthsCol = 'fees_paid_months';
-  for (const c of monthsCandidates) {
-    if (await probeColumn(c)) {
-      monthsCol = c;
-      break;
-    }
-  }
-  let dueCol = '';
-  for (const c of dueCandidates) {
-    if (await probeColumn(c)) {
-      dueCol = c;
-      break;
-    }
-  }
-  syncCols = { monthsCol, dueCol };
-  return syncCols;
+export async function resolveLiveColumns(): Promise<LiveColumns> {
+  if (liveCols) return liveCols;
+  const [dateCol, classCol, monthsCol, dueCol] = await Promise.all([
+    firstExistingColumn(['date', 'bill_date']),
+    firstExistingColumn(['class', 'standard']),
+    firstExistingColumn(['fees_paid_months', 'months']),
+    firstExistingColumn(['pending_dues_months', 'fees_due_months', 'due_months']),
+  ]);
+  liveCols = {
+    billNo: 'bill_no',
+    dateCol,
+    studentName: 'student_name',
+    classCol,
+    guardianCol: 'guardian_name',
+    monthsCol,
+    dueCol,
+    paymentMode: 'payment_mode',
+    amountPaid: 'amount_paid',
+    remainingDues: 'remaining_dues',
+    totalAmount: 'total_amount',
+    createdAt: 'created_at',
+  };
+  return liveCols;
 }
 
 // Reads settings from the marker row inside the receipts table — the one
@@ -96,17 +113,16 @@ export async function resolveSyncColumns(): Promise<SyncColumns> {
 // Falls back to the local mirror (or defaults) when unreachable.
 export async function fetchSettings(): Promise<{ settings: SchoolSettings; source: 'cloud' | 'local' }> {
   try {
-    const { monthsCol } = await resolveSyncColumns();
-    const { data, error } = await supabase
+    const cols = await resolveLiveColumns();
+    let q = supabase
       .from('receipts')
-      .select(monthsCol)
-      .eq('bill_no', SETTINGS_BILL_NO)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .select(cols.monthsCol)
+      .eq(cols.billNo, SETTINGS_BILL_NO);
+    if (cols.createdAt) q = q.order(cols.createdAt, { ascending: false });
+    const { data, error } = await q.limit(1).maybeSingle();
     if (!error && data) {
       const parsed = parseMarkerMonths(
-        (data as unknown as Record<string, string | null>)[monthsCol]
+        (data as unknown as Record<string, string | null>)[cols.monthsCol]
       );
       if (parsed) {
         saveLocalSettings(parsed);
@@ -129,11 +145,11 @@ export async function persistSettings(
   const monthsValue = `${s.adminPassword}|${s.staffPassword}|${s.schoolName}|${s.teacherPassword}`;
   const fail = (error: string) => ({ ok: true, cloud: false, error });
   try {
-    const { monthsCol, dueCol } = await resolveSyncColumns();
+    const cols = await resolveLiveColumns();
     const { data, error: selErr } = await supabase
       .from('receipts')
       .select('id')
-      .eq('bill_no', SETTINGS_BILL_NO);
+      .eq(cols.billNo, SETTINGS_BILL_NO);
     if (selErr) return fail(selErr.message);
     const rows = ((data || []) as unknown as { id: string }[]);
     if (rows.length > 0) {
@@ -141,7 +157,7 @@ export async function persistSettings(
         rows.map((row) =>
           supabase
             .from('receipts')
-            .update({ [monthsCol]: monthsValue })
+            .update({ [cols.monthsCol]: monthsValue })
             .eq('id', row.id)
         )
       );
@@ -151,18 +167,18 @@ export async function persistSettings(
         : { ok: true, cloud: true, error: '' };
     }
     const payload: Record<string, unknown> = {
-      bill_no: SETTINGS_BILL_NO,
-      bill_date: '1970-01-01',
-      student_name: '__SETTINGS__',
-      standard: '',
-      guardian_name: '',
-      payment_mode: 'cash',
-      amount_paid: 0,
-      remaining_dues: 0,
-      total_amount: 0,
+      [cols.billNo]: SETTINGS_BILL_NO,
+      [cols.studentName]: '__SETTINGS__',
+      [cols.paymentMode]: 'cash',
+      [cols.amountPaid]: 0,
+      [cols.remainingDues]: 0,
+      [cols.totalAmount]: 0,
     };
-    payload[monthsCol] = monthsValue;
-    if (dueCol) payload[dueCol] = '';
+    if (cols.dateCol) payload[cols.dateCol] = '1970-01-01';
+    if (cols.classCol) payload[cols.classCol] = '';
+    if (cols.guardianCol) payload[cols.guardianCol] = '';
+    payload[cols.monthsCol] = monthsValue;
+    if (cols.dueCol) payload[cols.dueCol] = '';
     const { error: insertError } = await supabase.from('receipts').insert(payload);
     return insertError
       ? fail(insertError.message)

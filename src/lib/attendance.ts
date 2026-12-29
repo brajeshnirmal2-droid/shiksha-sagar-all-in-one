@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { resolveSyncColumns } from './settings';
+import { resolveLiveColumns } from './settings';
 
 // All attendance + roster data lives in hidden sync rows inside the working
 // `receipts` table. Each sync row gets a UNIQUE NEGATIVE bill_no so it can
@@ -105,18 +105,18 @@ function newId(): string {
 }
 
 async function readSyncRows(billNo: string, dates?: string[]): Promise<SyncRow[]> {
-  const { monthsCol } = await resolveSyncColumns();
+  const cols = await resolveLiveColumns();
   let q = supabase
     .from('receipts')
-    .select(`id, bill_date, ${monthsCol}`)
-    .eq('bill_no', billNo);
-  if (dates && dates.length > 0) q = q.in('bill_date', dates);
+    .select(`id, ${cols.dateCol}, ${cols.monthsCol}`)
+    .eq(cols.billNo, billNo);
+  if (dates && dates.length > 0 && cols.dateCol) q = q.in(cols.dateCol, dates);
   const { data, error } = await q;
   if (error) throw new Error(error.message);
   return ((data || []) as unknown as Record<string, unknown>[]).map((r) => ({
     id: String(r.id),
-    bill_date: String(r.bill_date || '').slice(0, 10),
-    months: String(r[monthsCol] ?? '[]'),
+    bill_date: String(r[cols.dateCol] || '').slice(0, 10),
+    months: String(r[cols.monthsCol] ?? '[]'),
   }));
 }
 
@@ -131,12 +131,12 @@ async function writeSyncRow(
   context: string
 ): Promise<boolean> {
   try {
-    const { monthsCol } = await resolveSyncColumns();
+    const cols = await resolveLiveColumns();
     const { data: selData, error: selError } = await supabase
       .from('receipts')
       .select('id')
-      .eq('bill_no', billNo)
-      .eq('bill_date', billDate)
+      .eq(cols.billNo, billNo)
+      .eq(cols.dateCol, billDate)
       .limit(1)
       .maybeSingle();
     if (selError) {
@@ -146,23 +146,24 @@ async function writeSyncRow(
     if (selData) {
       const { error } = await supabase
         .from('receipts')
-        .update({ [monthsCol]: months })
+        .update({ [cols.monthsCol]: months })
         .eq('id', (selData as unknown as { id: string }).id);
       if (error) reportSyncError(context, error.message);
       return !error;
     }
     const payload: Record<string, unknown> = {
-      bill_no: billNo,
-      bill_date: billDate,
-      student_name: studentName,
-      standard: '',
-      guardian_name: '',
-      payment_mode: 'cash',
-      amount_paid: 0,
-      remaining_dues: 0,
-      total_amount: 0,
+      [cols.billNo]: billNo,
+      [cols.dateCol]: billDate,
+      [cols.studentName]: studentName,
+      [cols.paymentMode]: 'cash',
+      [cols.amountPaid]: 0,
+      [cols.remainingDues]: 0,
+      [cols.totalAmount]: 0,
     };
-    payload[monthsCol] = months;
+    if (cols.classCol) payload[cols.classCol] = '';
+    if (cols.guardianCol) payload[cols.guardianCol] = '';
+    payload[cols.monthsCol] = months;
+    if (cols.dueCol) payload[cols.dueCol] = '';
     const { error: insertError } = await supabase.from('receipts').insert(payload);
     if (insertError) reportSyncError(context, insertError.message);
     return !insertError;
