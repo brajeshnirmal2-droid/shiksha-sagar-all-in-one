@@ -3,7 +3,7 @@ import { FilePlus, LayoutDashboard, School, Loader2, LogOut, Wifi, WifiOff, Sett
 import { type Receipt, type Role, liveRowToReceipt, receiptInputToLive } from '@/types/receipt';
 import { supabase } from '@/lib/supabase';
 import { SETTINGS_BILL_NO } from '@/lib/settings';
-import { SYNC_BILL_NO } from '@/lib/attendance';
+import { SYNC_BILL_ROSTER, SYNC_BILL_TATT, SYNC_BILL_SATT, onSyncError } from '@/lib/attendance';
 import { computeStudents } from '@/lib/students';
 import ReceiptForm from '@/components/ReceiptForm';
 import Dashboard from '@/components/Dashboard';
@@ -34,6 +34,8 @@ export default function App() {
   const [editingReceipt, setEditingReceipt] = useState<Receipt | null>(null);
   const [collectPrefill, setCollectPrefill] = useState<{ name: string; standard: string; guardianName: string } | null>(null);
   const [loadError, setLoadError] = useState('');
+  const [syncError, setSyncError] = useState('');
+  const syncErrorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [realtimeConnected, setRealtimeConnected] = useState(false);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
@@ -43,7 +45,9 @@ export default function App() {
       .from('receipts')
       .select('*')
       .neq('bill_no', SETTINGS_BILL_NO)
-      .neq('bill_no', SYNC_BILL_NO)
+      .neq('bill_no', SYNC_BILL_ROSTER)
+      .neq('bill_no', SYNC_BILL_TATT)
+      .neq('bill_no', SYNC_BILL_SATT)
       .order('created_at', { ascending: false });
     if (error) {
       setLoadError(error.message);
@@ -64,7 +68,7 @@ export default function App() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'receipts' }, (payload) => {
         if (payload.eventType === 'INSERT') {
           const raw = payload.new as Parameters<typeof liveRowToReceipt>[0];
-          if (raw.bill_no === SETTINGS_BILL_NO || raw.bill_no === SYNC_BILL_NO) return;
+          if (raw.bill_no === SETTINGS_BILL_NO || raw.bill_no.startsWith('-')) return;
           const mapped = liveRowToReceipt(raw);
           setReceipts((prev) => {
             if (prev.some((r) => r.id === mapped.id)) return prev;
@@ -72,7 +76,7 @@ export default function App() {
           });
         } else if (payload.eventType === 'UPDATE') {
           const raw = payload.new as Parameters<typeof liveRowToReceipt>[0];
-          if (raw.bill_no === SETTINGS_BILL_NO || raw.bill_no === SYNC_BILL_NO) return;
+          if (raw.bill_no === SETTINGS_BILL_NO || raw.bill_no.startsWith('-')) return;
           const mapped = liveRowToReceipt(raw);
           setReceipts((prev) => prev.map((r) => (r.id === mapped.id ? mapped : r)));
         } else if (payload.eventType === 'DELETE') {
@@ -100,6 +104,15 @@ export default function App() {
     setRole(r);
     setLoggedIn(true);
     setTab(r === 'teacher' ? 'attendance' : 'create');
+  }, []);
+
+  // Visible banner when any attendance/roster cloud write fails.
+  useEffect(() => {
+    return onSyncError((message) => {
+      setSyncError(message);
+      if (syncErrorTimer.current) clearTimeout(syncErrorTimer.current);
+      syncErrorTimer.current = setTimeout(() => setSyncError(''), 8000);
+    });
   }, []);
 
   const handleLogout = useCallback(() => {
@@ -325,6 +338,12 @@ export default function App() {
 
       {/* Main Content */}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-5 print:p-0 print:max-w-none">
+        {syncError && (
+          <div className="bg-red-600 border border-red-700 rounded-lg px-4 py-3 text-sm text-white mb-4 flex items-center gap-2 shadow-md">
+            <AlertTriangle size={16} /> Cloud sync failed — {syncError} Your data is saved on this device and will need re-entering on other phones until this is fixed.
+          </div>
+        )}
+
         {loadError && (
           <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700 mb-4">
             Failed to load receipts: {loadError}

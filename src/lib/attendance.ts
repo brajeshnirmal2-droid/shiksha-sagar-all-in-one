@@ -2,15 +2,36 @@ import { supabase } from './supabase';
 import { resolveSyncColumns } from './settings';
 
 // All attendance + roster data lives in hidden sync rows inside the working
-// `receipts` table (the one collection the Data API reliably exposes in this
-// project). Sync rows are excluded from every receipt list/total by their
-// bill_no and student_name markers, and every write is mirrored to
-// localStorage so the app keeps working even when the cloud is unreachable.
+// `receipts` table. Each sync row gets a UNIQUE NEGATIVE bill_no so it can
+// never collide with a real receipt's bill number, and every write is
+// mirrored to localStorage so the app keeps working offline.
 
-export const SYNC_BILL_NO = '__SYNC__';
+// Unique negative bill numbers (one per sync row type — never conflicts with
+// real receipts, which use positive bill numbers).
+export const SYNC_BILL_ROSTER = '-9001';
+export const SYNC_BILL_TATT = '-9002';
+export const SYNC_BILL_SATT = '-9003';
+
+// Internal student_name markers kept so sync rows are also excluded from
+// any student-name based list or search.
 const SYNC_STUDENTS = '__SYNC__students';
 const SYNC_TATT = '__SYNC__tatt';
 const SYNC_SATT = '__SYNC__satt';
+
+// ---- Sync failure notifications ----
+// Screens subscribe to show a visible toast/banner when a cloud write fails.
+type SyncErrorListener = (message: string) => void;
+const syncErrorListeners = new Set<SyncErrorListener>();
+
+export function onSyncError(listener: SyncErrorListener): () => void {
+  syncErrorListeners.add(listener);
+  return () => syncErrorListeners.delete(listener);
+}
+
+function reportSyncError(context: string, message: string): void {
+  const text = `${context}: ${message}`;
+  for (const l of syncErrorListeners) l(text);
+}
 
 const LS_STUDENTS = 'ssa_sync_students_v1';
 const LS_TATT = 'ssa_sync_tatt_v1';
@@ -83,13 +104,12 @@ function newId(): string {
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-async function readSyncRows(studentName: string, dates?: string[]): Promise<SyncRow[]> {
+async function readSyncRows(billNo: string, dates?: string[]): Promise<SyncRow[]> {
   const { monthsCol } = await resolveSyncColumns();
   let q = supabase
     .from('receipts')
     .select(`id, bill_date, ${monthsCol}`)
-    .eq('bill_no', SYNC_BILL_NO)
-    .eq('student_name', studentName);
+    .eq('bill_no', billNo);
   if (dates && dates.length > 0) q = q.in('bill_date', dates);
   const { data, error } = await q;
   if (error) throw new Error(error.message);
@@ -100,48 +120,63 @@ async function readSyncRows(studentName: string, dates?: string[]): Promise<Sync
   }));
 }
 
+// Writes one hidden sync row. There is exactly ONE row per (billNo, date):
+// found -> update in place; missing -> insert. Any failure is reported
+// through onSyncError so the UI can show a visible banner.
 async function writeSyncRow(
+  billNo: string,
   studentName: string,
   billDate: string,
-  months: string
+  months: string,
+  context: string
 ): Promise<boolean> {
-  const { monthsCol } = await resolveSyncColumns();
-  const { data } = await supabase
-    .from('receipts')
-    .select('id')
-    .eq('bill_no', SYNC_BILL_NO)
-    .eq('student_name', studentName)
-    .eq('bill_date', billDate)
-    .limit(1)
-    .maybeSingle();
-  if (data) {
-    const { error } = await supabase
+  try {
+    const { monthsCol } = await resolveSyncColumns();
+    const { data: selData, error: selError } = await supabase
       .from('receipts')
-      .update({ [monthsCol]: months })
-      .eq('id', (data as unknown as { id: string }).id);
-    return !error;
+      .select('id')
+      .eq('bill_no', billNo)
+      .eq('bill_date', billDate)
+      .limit(1)
+      .maybeSingle();
+    if (selError) {
+      reportSyncError(context, selError.message);
+      return false;
+    }
+    if (selData) {
+      const { error } = await supabase
+        .from('receipts')
+        .update({ [monthsCol]: months })
+        .eq('id', (selData as unknown as { id: string }).id);
+      if (error) reportSyncError(context, error.message);
+      return !error;
+    }
+    const payload: Record<string, unknown> = {
+      bill_no: billNo,
+      bill_date: billDate,
+      student_name: studentName,
+      standard: '',
+      guardian_name: '',
+      payment_mode: 'cash',
+      amount_paid: 0,
+      remaining_dues: 0,
+      total_amount: 0,
+    };
+    payload[monthsCol] = months;
+    const { error: insertError } = await supabase.from('receipts').insert(payload);
+    if (insertError) reportSyncError(context, insertError.message);
+    return !insertError;
+  } catch (e) {
+    reportSyncError(context, e instanceof Error ? e.message : 'Network error');
+    return false;
   }
-  const payload: Record<string, unknown> = {
-    bill_no: SYNC_BILL_NO,
-    bill_date: billDate,
-    student_name: studentName,
-    standard: '',
-    guardian_name: '',
-    payment_mode: 'cash',
-    amount_paid: 0,
-    remaining_dues: 0,
-    total_amount: 0,
-  };
-  payload[monthsCol] = months;
-  const { error } = await supabase.from('receipts').insert(payload);
-  return !error;
 }
 
 // ---------- Students roster ----------
 
 export async function fetchStudents(): Promise<StudentRecord[]> {
   try {
-    const rows = await readSyncRows(SYNC_STUDENTS);
+    const rows = await readSyncRows(SYNC_BILL_ROSTER);
     if (rows.length > 0) {
       const parsed = JSON.parse(rows[0].months || '[]') as StudentRecord[];
       lsSet(LS_STUDENTS, parsed);
@@ -174,21 +209,13 @@ export async function upsertStudent(
   if (idx >= 0) list[idx] = record;
   else list.push(record);
   lsSet(LS_STUDENTS, list);
-  try {
-    await writeSyncRow(SYNC_STUDENTS, ROSTER_DATE, JSON.stringify(list));
-  } catch {
-    // mirror already updated — next successful save will sync
-  }
+  await writeSyncRow(SYNC_BILL_ROSTER, SYNC_STUDENTS, ROSTER_DATE, JSON.stringify(list), 'Student roster sync failed');
 }
 
 export async function deleteStudent(id: string): Promise<void> {
   const list = lsGet<StudentRecord[]>(LS_STUDENTS, []).filter((x) => x.id !== id);
   lsSet(LS_STUDENTS, list);
-  try {
-    await writeSyncRow(SYNC_STUDENTS, ROSTER_DATE, JSON.stringify(list));
-  } catch {
-    // mirror already updated
-  }
+  await writeSyncRow(SYNC_BILL_ROSTER, SYNC_STUDENTS, ROSTER_DATE, JSON.stringify(list), 'Student roster sync failed');
 }
 
 // ---------- Teacher attendance (Step A) ----------
@@ -196,7 +223,7 @@ export async function deleteStudent(id: string): Promise<void> {
 export async function fetchTeacherAttendance(dates: string[]): Promise<TeacherAttendance[]> {
   if (dates.length === 0) return [];
   try {
-    const rows = await readSyncRows(SYNC_TATT, dates);
+    const rows = await readSyncRows(SYNC_BILL_TATT, dates);
     const mirror = lsGet<Record<string, TeacherAttendance[]>>(LS_TATT, {});
     const out: TeacherAttendance[] = [];
     for (const row of rows) {
@@ -235,11 +262,7 @@ export async function saveTeacherAttendance(t: {
   else dayList.push(record);
   mirror[t.att_date] = dayList;
   lsSet(LS_TATT, mirror);
-  try {
-    await writeSyncRow(SYNC_TATT, t.att_date, JSON.stringify(dayList));
-  } catch {
-    // mirror already updated
-  }
+  await writeSyncRow(SYNC_BILL_TATT, SYNC_TATT, t.att_date, JSON.stringify(dayList), 'Teacher attendance sync failed');
   return record;
 }
 
@@ -247,7 +270,7 @@ export async function saveTeacherAttendance(t: {
 
 export async function fetchStudentAttendance(dates?: string[]): Promise<StudentAttendance[]> {
   try {
-    const rows = await readSyncRows(SYNC_SATT, dates);
+    const rows = await readSyncRows(SYNC_BILL_SATT, dates);
     const mirror = lsGet<Record<string, StudentAttendance[]>>(LS_SATT, {});
     const out: StudentAttendance[] = [];
     for (const row of rows) {
@@ -300,11 +323,7 @@ export async function saveStudentAttendance(rows: {
   }
   lsSet(LS_SATT, mirror);
   for (const d of touched) {
-    try {
-      await writeSyncRow(SYNC_SATT, d, JSON.stringify(mirror[d] || []));
-    } catch {
-      // mirror already updated
-    }
+    await writeSyncRow(SYNC_BILL_SATT, SYNC_SATT, d, JSON.stringify(mirror[d] || []), 'Attendance sync failed');
   }
 }
 
@@ -315,11 +334,7 @@ export async function deleteStudentAttendance(id: string): Promise<void> {
     if (filtered.length !== dayList.length) {
       mirror[date] = filtered;
       lsSet(LS_SATT, mirror);
-      try {
-        await writeSyncRow(SYNC_SATT, date, JSON.stringify(filtered));
-      } catch {
-        // mirror already updated
-      }
+      await writeSyncRow(SYNC_BILL_SATT, SYNC_SATT, date, JSON.stringify(filtered), 'Attendance sync failed');
       return;
     }
   }
