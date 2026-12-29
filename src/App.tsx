@@ -351,7 +351,7 @@ export default function App() {
         )}
 
         {tab === 'attendance' && (role === 'admin' || role === 'teacher') && (
-          <AttendanceTab role={role} />
+          <AttendanceTab role={role} onOpenProfile={openProfile} />
         )}
 
         {tab === 'create' && role !== 'teacher' && (

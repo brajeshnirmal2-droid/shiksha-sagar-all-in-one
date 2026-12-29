@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  User as UserIcon,
   CalendarDays, UserCheck, Lock, Unlock, Loader2, CheckCircle2, AlertCircle,
   NotebookPen, Users, Share2, Pencil, Trash2, Plus, Save, X, Search, Phone,
 } from 'lucide-react';
@@ -14,6 +15,7 @@ import {
 
 interface Props {
   role: Role;
+  onOpenProfile: (name: string, standard: string, guardianName: string) => void;
 }
 
 interface DraftRow {
@@ -24,7 +26,7 @@ interface DraftRow {
   existing_id?: string;
 }
 
-export default function AttendanceTab({ role }: Props) {
+export default function AttendanceTab({ role, onOpenProfile }: Props) {
   const isAdmin = role === 'admin';
   const todayStr = new Date().toISOString().slice(0, 10);
 
@@ -374,10 +376,15 @@ export default function AttendanceTab({ role }: Props) {
                 <div className="max-h-56 overflow-y-auto divide-y divide-gray-100 rounded-lg bg-white border border-gray-100">
                   {students.map((s) => (
                     <div key={s.id} className="flex items-center justify-between px-3 py-2 text-sm">
-                      <div className="min-w-0">
-                        <p className="font-medium text-gray-700 truncate">{s.name} <span className="text-xs text-gray-400">({s.standard})</span></p>
+                      <button
+                        type="button"
+                        onClick={() => onOpenProfile(s.name, s.standard, s.guardian_name)}
+                        className="min-w-0 text-left group"
+                        title="Open student profile"
+                      >
+                        <p className="font-medium text-red-700 group-hover:underline truncate">{s.name} <span className="text-xs text-gray-400">({s.standard})</span></p>
                         <p className="text-xs text-gray-400 truncate">Guardian: {s.guardian_name || '—'} {s.guardian_mobile && `| ${s.guardian_mobile}`}</p>
-                      </div>
+                      </button>
                         {isAdmin && (
                           <>
                             <button
@@ -478,7 +485,14 @@ export default function AttendanceTab({ role }: Props) {
                     }`}
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-gray-800 truncate">{d.student_name}</p>
+                      <button
+                        type="button"
+                        onClick={() => onOpenProfile(d.student_name, klass, '')}
+                        className="text-left"
+                        title="Open student profile"
+                      >
+                        <p className="text-sm font-semibold text-red-700 hover:underline truncate">{d.student_name}</p>
+                      </button>
                       {d.guardian_mobile && (
                         <p className="text-xs text-gray-400 flex items-center gap-1"><Phone size={10} /> {d.guardian_mobile}</p>
                       )}
@@ -561,12 +575,18 @@ export default function AttendanceTab({ role }: Props) {
           </h3>
           <div className="flex flex-wrap gap-1.5">
             {classHistory.map((h) => (
-              <span
+              <button
+                type="button"
                 key={h.id}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${
-                  h.status === 'present' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                onClick={() => onOpenProfile(h.student_name, klass, '')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition hover:ring-2 hover:ring-offset-1 ${
+                  h.status === 'present'
+                    ? 'bg-green-100 text-green-700 hover:ring-green-300'
+                    : 'bg-red-100 text-red-700 hover:ring-red-300'
                 }`}
+                title="Open student profile"
               >
+                <UserIcon size={11} className="opacity-60" />
                 {h.student_name}: {h.status === 'present' ? 'P' : 'A'}
                 {isAdmin && (
                   <button
@@ -578,7 +598,7 @@ export default function AttendanceTab({ role }: Props) {
                     <Trash2 size={11} />
                   </button>
                 )}
-              </span>
+              </button>
             ))}
           </div>
         </div>
