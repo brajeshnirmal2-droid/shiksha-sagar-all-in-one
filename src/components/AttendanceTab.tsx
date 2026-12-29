@@ -23,6 +23,7 @@ interface DraftRow {
   student_name: string;
   status: AttendanceStatus;
   guardian_mobile: string;
+  in_roster: boolean;
   existing_id?: string;
 }
 
@@ -73,20 +74,36 @@ export default function AttendanceTab({ role, onOpenProfile }: Props) {
       }
       const classStudents = studentList.filter((s) => s.standard === klass);
       const q = klass;
-      setDraft(
-        classStudents.map((s) => {
-          const existingRow = sAtt.find(
-            (a) => a.class === q && a.student_name.toLowerCase() === s.name.trim().toLowerCase()
-          );
-          return {
-            student_id: s.id,
-            student_name: s.name,
-            status: existingRow ? existingRow.status : 'present',
-            guardian_mobile: s.guardian_mobile,
-            existing_id: existingRow?.id,
-          };
-        })
-      );
+      const dayRows = sAtt.filter((a) => a.class === q);
+      const nextDraft: DraftRow[] = classStudents.map((s) => {
+        const existingRow = dayRows.find(
+          (a) => a.student_name.toLowerCase() === s.name.trim().toLowerCase()
+        );
+        return {
+          student_id: s.id,
+          student_name: s.name,
+          status: existingRow ? existingRow.status : 'present',
+          guardian_mobile: s.guardian_mobile,
+          in_roster: true,
+          existing_id: existingRow?.id,
+        };
+      });
+      // Students already marked today but missing from the roster still show
+      // up so Admin can fix a late entry (e.g. A → P) without adding them first.
+      const rosterKeys = new Set(classStudents.map((s) => s.name.trim().toLowerCase()));
+      for (const a of dayRows) {
+        if (!rosterKeys.has(a.student_name.trim().toLowerCase())) {
+          nextDraft.push({
+            student_id: a.student_id,
+            student_name: a.student_name,
+            status: a.status,
+            guardian_mobile: '',
+            in_roster: false,
+            existing_id: a.id,
+          });
+        }
+      }
+      setDraft(nextDraft);
       setSavedAt(existing ? (sAtt.length > 0 ? 'saved' : null) : null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load attendance data.');
@@ -140,6 +157,7 @@ export default function AttendanceTab({ role, onOpenProfile }: Props) {
         }))
       );
       setHistory(await fetchStudentAttendance([attDate]));
+      await loadAll();
       setSavedAt(new Date().toLocaleTimeString('en-IN'));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save attendance.');
@@ -491,7 +509,14 @@ export default function AttendanceTab({ role, onOpenProfile }: Props) {
                         className="text-left"
                         title="Open student profile"
                       >
-                        <p className="text-sm font-semibold text-red-700 hover:underline truncate">{d.student_name}</p>
+                        <p className="text-sm font-semibold text-red-700 hover:underline truncate">
+                          {d.student_name}
+                          {!d.in_roster && (
+                            <span className="ml-1.5 align-middle inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700">
+                              Not in Roster
+                            </span>
+                          )}
+                        </p>
                       </button>
                       {d.guardian_mobile && (
                         <p className="text-xs text-gray-400 flex items-center gap-1"><Phone size={10} /> {d.guardian_mobile}</p>
@@ -501,7 +526,9 @@ export default function AttendanceTab({ role, onOpenProfile }: Props) {
                       <button
                         type="button"
                         onClick={() => set({ status: 'present' })}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                        disabled={!isAdmin && !!d.existing_id}
+                        title={!isAdmin && d.existing_id ? 'Already saved for this date — only Admin can change it' : 'Mark Present'}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition disabled:opacity-40 disabled:cursor-not-allowed ${
                           d.status === 'present' ? 'bg-green-600 text-white shadow-sm' : 'bg-white text-green-700 border border-green-300 hover:bg-green-50'
                         }`}
                       >
@@ -510,7 +537,9 @@ export default function AttendanceTab({ role, onOpenProfile }: Props) {
                       <button
                         type="button"
                         onClick={() => set({ status: 'absent' })}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                        disabled={!isAdmin && !!d.existing_id}
+                        title={!isAdmin && d.existing_id ? 'Already saved for this date — only Admin can change it' : 'Mark Absent'}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition disabled:opacity-40 disabled:cursor-not-allowed ${
                           d.status === 'absent' ? 'bg-red-600 text-white shadow-sm' : 'bg-white text-red-700 border border-red-300 hover:bg-red-50'
                         }`}
                       >
