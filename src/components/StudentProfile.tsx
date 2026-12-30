@@ -79,10 +79,7 @@ export default function StudentProfile({ student, onBack }: Props) {
   const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = '';
-    };
+    window.scrollTo(0, 0);
   }, []);
 
   useEffect(() => {
@@ -119,7 +116,7 @@ export default function StudentProfile({ student, onBack }: Props) {
   const cleared = student.pendingDues <= 0;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen w-full overflow-y-auto bg-gray-50">
       {/* Top bar with Back */}
       <div className="sticky top-0 z-20 bg-red-700 text-white shadow-md">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
@@ -314,12 +311,20 @@ export default function StudentProfile({ student, onBack }: Props) {
           ) : (
             <div className="border border-gray-200 rounded-xl divide-y divide-gray-100 max-h-80 overflow-y-auto">
               {stats.log.map((a) => (
-                <div key={a.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
-                  <span className="text-gray-600 flex items-center gap-2">
+                <div key={a.id} className="flex items-center justify-between px-4 py-2.5 text-sm gap-2">
+                  <span className="text-gray-600 flex items-center gap-2 shrink-0">
                     <CalendarDays size={13} className="text-gray-300" /> {formatDate(a.att_date)}
                   </span>
-                  <span className="text-xs text-gray-400 hidden sm:inline">Teacher: {a.teacher_name || '—'}</span>
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                  <span className="text-xs text-gray-400 hidden sm:flex items-center gap-1.5 min-w-0">
+                    <span className="truncate">Teacher: {a.teacher_name || '—'}</span>
+                    {a.in_time && <span className="text-green-600 font-medium whitespace-nowrap">In: {a.in_time}</span>}
+                    {a.out_time && <span className="text-blue-600 font-medium whitespace-nowrap">Out: {a.out_time}</span>}
+                  </span>
+                  <span className="flex items-center gap-1.5 sm:hidden shrink-0">
+                    {a.in_time && <span className="text-[10px] text-green-600 font-medium">In {a.in_time}</span>}
+                    {a.out_time && <span className="text-[10px] text-blue-600 font-medium">Out {a.out_time}</span>}
+                  </span>
+                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold shrink-0 ${
                     a.status === 'present' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
                   }`}>
                     {a.status === 'present' ? 'Present' : 'Absent'}

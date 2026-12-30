@@ -58,6 +58,8 @@ export interface StudentAttendance {
   student_name: string;
   status: AttendanceStatus;
   teacher_name: string;
+  in_time?: string;
+  out_time?: string;
   created_at: string;
 }
 
@@ -219,6 +221,18 @@ export async function deleteStudent(id: string): Promise<void> {
   await writeSyncRow(SYNC_BILL_ROSTER, SYNC_STUDENTS, ROSTER_DATE, JSON.stringify(list), 'Student roster sync failed');
 }
 
+// Class names can vary across older data ("Nur" vs "Nursery"). Compare
+// through a normalizer so class filters stay strict without hiding students.
+export function normClass(c: string): string {
+  const v = (c || '').trim().toLowerCase();
+  if (v === 'nursery') return 'nur';
+  return v;
+}
+
+export function sameClass(a: string, b: string): boolean {
+  return normClass(a) === normClass(b);
+}
+
 // ---------- Teacher attendance (Step A) ----------
 
 export async function fetchTeacherAttendance(dates: string[]): Promise<TeacherAttendance[]> {
@@ -297,6 +311,8 @@ export async function saveStudentAttendance(rows: {
   student_name: string;
   status: AttendanceStatus;
   teacher_name: string;
+  in_time?: string;
+  out_time?: string;
 }[]): Promise<void> {
   if (rows.length === 0) return;
   const mirror = lsGet<Record<string, StudentAttendance[]>>(LS_SATT, {});
@@ -316,6 +332,8 @@ export async function saveStudentAttendance(rows: {
       student_name: r.student_name,
       status: r.status === 'absent' ? 'absent' : 'present',
       teacher_name: r.teacher_name || '',
+      in_time: r.in_time ?? (idx >= 0 ? dayList[idx].in_time : undefined),
+      out_time: r.out_time ?? (idx >= 0 ? dayList[idx].out_time : undefined),
       created_at: idx >= 0 ? dayList[idx].created_at : new Date().toISOString(),
     };
     if (idx >= 0) dayList[idx] = record;
@@ -368,16 +386,35 @@ export function attendanceAlertMessage(s: {
   class: string;
   status: AttendanceStatus;
   att_date: string;
+  in_time?: string;
 }): string {
-  const statusEn = s.status === 'present' ? 'Present' : 'Absent';
-  const statusHi = s.status === 'present' ? 'उपस्थित' : 'अनुपस्थित';
   const d = new Date(s.att_date + 'T00:00:00');
   const dateStr = d.toLocaleDateString('en-IN', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
   });
-  return `नमस्ते, आपका बच्चा ${s.student_name} (Class ${s.class}) आज दिनांक ${dateStr} को Shiksha Sagar Academy में ${statusHi} (${statusEn}) है।`;
+  if (s.status === 'present') {
+    return `Namaste, your child ${s.student_name} (Class ${s.class}) has safely arrived at Shiksha Sagar Academy at ${s.in_time || 'school time'} today (${dateStr}).`;
+  }
+  return `नमस्ते, आपका बच्चा ${s.student_name} (Class ${s.class}) आज दिनांक ${dateStr} को Shiksha Sagar Academy में अनुपस्थित (Absent) है।`;
+}
+
+export function departureMessage(s: {
+  student_name: string;
+  class: string;
+  guardian_name?: string;
+  out_time: string;
+  att_date: string;
+}): string {
+  const d = new Date(s.att_date + 'T00:00:00');
+  const dateStr = d.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+  const guardian = s.guardian_name?.trim();
+  return `Namaste${guardian ? ` ${guardian}` : ''}, your child ${s.student_name} (Class ${s.class}) has safely departed from Shiksha Sagar Academy for home at ${s.out_time} today (${dateStr}).`;
 }
 
 export function whatsappUrl(text: string, mobile?: string): string {

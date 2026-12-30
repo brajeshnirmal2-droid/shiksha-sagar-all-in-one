@@ -3,18 +3,20 @@ import {
   User as UserIcon,
   CalendarDays, UserCheck, Lock, Unlock, Loader2, CheckCircle2, AlertCircle,
   NotebookPen, Users, Share2, Pencil, Trash2, Plus, Save, X, Search, Phone,
+  LogOut,
 } from 'lucide-react';
-import { type Role, STANDARDS, formatDate } from '@/types/receipt';
+import { type Receipt, type Role, STANDARDS, formatDate } from '@/types/receipt';
 import {
   type StudentRecord, type TeacherAttendance, type StudentAttendance,
   type AttendanceStatus, fetchStudents, upsertStudent, deleteStudent,
   fetchTeacherAttendance, saveTeacherAttendance, fetchStudentAttendance,
   saveStudentAttendance, deleteStudentAttendance, attendanceAlertMessage,
-  whatsappUrl,
+  departureMessage, normClass, sameClass, whatsappUrl,
 } from '@/lib/attendance';
 
 interface Props {
   role: Role;
+  receipts: Receipt[];
   onOpenProfile: (name: string, standard: string, guardianName: string) => void;
 }
 
@@ -22,12 +24,19 @@ interface DraftRow {
   student_id: string | null;
   student_name: string;
   status: AttendanceStatus;
+  guardian_name: string;
   guardian_mobile: string;
   in_roster: boolean;
+  in_time?: string;
+  out_time?: string;
   existing_id?: string;
 }
 
-export default function AttendanceTab({ role, onOpenProfile }: Props) {
+function nowTime(): string {
+  return new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+}
+
+export default function AttendanceTab({ role, receipts, onOpenProfile }: Props) {
   const isAdmin = role === 'admin';
   const todayStr = new Date().toISOString().slice(0, 10);
 
@@ -63,48 +72,17 @@ export default function AttendanceTab({ role, onOpenProfile }: Props) {
       const [studentList, tAtt, sAtt] = await Promise.all([
         fetchStudents(),
         fetchTeacherAttendance([attDate]),
-        fetchStudentAttendance([attDate]),
+        fetchStudentAttendance(),
       ]);
       setStudents(studentList);
       setHistory(sAtt);
-      const existing = tAtt.find((t) => t.class === klass) || null;
+      const existing = tAtt.find((t) => sameClass(t.class, klass)) || null;
       setUnlocked(existing);
-      if (existing) {
-        setTeacherName((prev) => prev || existing.teacher_name);
-      }
-      const classStudents = studentList.filter((s) => s.standard === klass);
-      const q = klass;
-      const dayRows = sAtt.filter((a) => a.class === q);
-      const nextDraft: DraftRow[] = classStudents.map((s) => {
-        const existingRow = dayRows.find(
-          (a) => a.student_name.toLowerCase() === s.name.trim().toLowerCase()
-        );
-        return {
-          student_id: s.id,
-          student_name: s.name,
-          status: existingRow ? existingRow.status : 'present',
-          guardian_mobile: s.guardian_mobile,
-          in_roster: true,
-          existing_id: existingRow?.id,
-        };
-      });
-      // Students already marked today but missing from the roster still show
-      // up so Admin can fix a late entry (e.g. A → P) without adding them first.
-      const rosterKeys = new Set(classStudents.map((s) => s.name.trim().toLowerCase()));
-      for (const a of dayRows) {
-        if (!rosterKeys.has(a.student_name.trim().toLowerCase())) {
-          nextDraft.push({
-            student_id: a.student_id,
-            student_name: a.student_name,
-            status: a.status,
-            guardian_mobile: '',
-            in_roster: false,
-            existing_id: a.id,
-          });
-        }
-      }
-      setDraft(nextDraft);
-      setSavedAt(existing ? (sAtt.length > 0 ? 'saved' : null) : null);
+      setSavedAt(
+        existing && sAtt.some((a) => sameClass(a.class, klass) && a.att_date === attDate)
+          ? 'saved'
+          : null
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load attendance data.');
     }
@@ -114,6 +92,66 @@ export default function AttendanceTab({ role, onOpenProfile }: Props) {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  // Effective class list: the saved roster PLUS every unique student seen in
+  // past attendance or fee receipts, so nobody disappears from a class list
+  // just because they were never formally added to the roster.
+  const classRoster = useMemo(() => {
+    const map = new Map<string, { record: StudentRecord; auto: boolean }>();
+    const keyOf = (name: string, standard: string) =>
+      `${normClass(standard)}|${name.trim().toLowerCase()}`;
+    for (const s of students) {
+      const k = keyOf(s.name, s.standard);
+      if (!map.has(k)) map.set(k, { record: s, auto: false });
+    }
+    for (const a of history) {
+      const k = keyOf(a.student_name, a.class);
+      if (!map.has(k)) {
+        map.set(k, {
+          record: { id: '', name: a.student_name.trim(), standard: a.class, guardian_name: '', guardian_mobile: '', created_at: '' },
+          auto: true,
+        });
+      }
+    }
+    for (const r of receipts) {
+      const k = keyOf(r.student_name, r.standard);
+      if (!map.has(k)) {
+        map.set(k, {
+          record: { id: '', name: r.student_name.trim(), standard: r.standard, guardian_name: r.guardian_name, guardian_mobile: '', created_at: '' },
+          auto: true,
+        });
+      }
+    }
+    return Array.from(map.values())
+      .filter((e) => sameClass(e.record.standard, klass))
+      .sort((a, b) => a.record.name.localeCompare(b.record.name));
+  }, [students, history, receipts, klass]);
+
+  // Rebuild the marking list whenever data, class or date changes. Rows saved
+  // for this date keep their stored status; new rows default to Present.
+  useEffect(() => {
+    const dayRows = history.filter(
+      (a) => sameClass(a.class, klass) && a.att_date === attDate
+    );
+    setDraft(
+      classRoster.map(({ record, auto }) => {
+        const existingRow = dayRows.find(
+          (a) => a.student_name.trim().toLowerCase() === record.name.trim().toLowerCase()
+        );
+        return {
+          student_id: record.id || null,
+          student_name: record.name,
+          status: existingRow ? existingRow.status : ('present' as AttendanceStatus),
+          guardian_name: record.guardian_name,
+          guardian_mobile: record.guardian_mobile,
+          in_roster: !auto,
+          in_time: existingRow?.in_time,
+          out_time: existingRow?.out_time,
+          existing_id: existingRow?.id,
+        };
+      })
+    );
+  }, [classRoster, history, klass, attDate]);
 
   const handleUnlock = async () => {
     setError('');
@@ -154,10 +192,11 @@ export default function AttendanceTab({ role, onOpenProfile }: Props) {
           student_name: d.student_name,
           status: d.status,
           teacher_name: unlocked.teacher_name,
+          in_time: d.status === 'present' ? d.in_time || nowTime() : undefined,
+          out_time: d.out_time,
         }))
       );
-      setHistory(await fetchStudentAttendance([attDate]));
-      await loadAll();
+      setHistory(await fetchStudentAttendance());
       setSavedAt(new Date().toLocaleTimeString('en-IN'));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save attendance.');
@@ -168,10 +207,35 @@ export default function AttendanceTab({ role, onOpenProfile }: Props) {
   const classHistory = useMemo(
     () =>
       history
-        .filter((h) => h.class === klass)
-        .sort((a, b) => b.att_date.localeCompare(a.att_date) || a.student_name.localeCompare(b.student_name)),
-    [history, klass]
+        .filter((h) => sameClass(h.class, klass) && h.att_date === attDate)
+        .sort((a, b) => a.student_name.localeCompare(b.student_name)),
+    [history, klass, attDate]
   );
+
+  const handleDeparture = (d: DraftRow) => {
+    const t = d.out_time || nowTime();
+    setDraft((prev) =>
+      prev.map((row) =>
+        row.student_name === d.student_name && row.student_id === d.student_id
+          ? { ...row, out_time: t, in_time: row.in_time || t }
+          : row
+      )
+    );
+    saveStudentAttendance([
+      {
+        att_date: attDate,
+        class: klass,
+        student_id: d.student_id,
+        student_name: d.student_name,
+        status: 'present',
+        teacher_name: unlocked?.teacher_name || '',
+        in_time: d.in_time || t,
+        out_time: t,
+      },
+    ])
+      .then(() => loadAll())
+      .catch(() => {});
+  };
 
   const filteredDraft = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -256,6 +320,7 @@ export default function AttendanceTab({ role, onOpenProfile }: Props) {
               onChange={(e) => {
                 setAttDate(e.target.value);
                 setUnlocked(null);
+                setTeacherName('');
               }}
               className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
             />
@@ -267,6 +332,7 @@ export default function AttendanceTab({ role, onOpenProfile }: Props) {
               onChange={(e) => {
                 setKlass(e.target.value);
                 setUnlocked(null);
+                setTeacherName('');
               }}
               className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm bg-white focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
             >
@@ -281,7 +347,7 @@ export default function AttendanceTab({ role, onOpenProfile }: Props) {
               type="text"
               value={teacherName}
               onChange={(e) => setTeacherName(e.target.value)}
-              placeholder="e.g. Mrs. Anita Sharma"
+              placeholder="Enter your name"
               className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
             />
           </div>
@@ -381,7 +447,9 @@ export default function AttendanceTab({ role, onOpenProfile }: Props) {
               <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 mb-4 space-y-2">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                    {isAdmin ? 'Student Roster (all classes)' : `Add a New Student to Class ${klass}`}
+                    {isAdmin
+                      ? `Student Roster — Class ${klass}`
+                      : `Add a New Student to Class ${klass}`}
                   </p>
                   <button
                     type="button"
@@ -392,15 +460,22 @@ export default function AttendanceTab({ role, onOpenProfile }: Props) {
                   </button>
                 </div>
                 <div className="max-h-56 overflow-y-auto divide-y divide-gray-100 rounded-lg bg-white border border-gray-100">
-                  {students.map((s) => (
-                    <div key={s.id} className="flex items-center justify-between px-3 py-2 text-sm">
+                  {classRoster.map(({ record: s, auto }) => (
+                    <div key={`${s.id || s.name}-${s.standard}`} className="flex items-center justify-between px-3 py-2 text-sm">
                       <button
                         type="button"
                         onClick={() => onOpenProfile(s.name, s.standard, s.guardian_name)}
                         className="min-w-0 text-left group"
                         title="Open student profile"
                       >
-                        <p className="font-medium text-red-700 group-hover:underline truncate">{s.name} <span className="text-xs text-gray-400">({s.standard})</span></p>
+                        <p className="font-medium text-red-700 group-hover:underline truncate">
+                          {s.name} <span className="text-xs text-gray-400">({s.standard})</span>
+                          {auto && (
+                            <span className="ml-1.5 align-middle inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700">
+                              Auto
+                            </span>
+                          )}
+                        </p>
                         <p className="text-xs text-gray-400 truncate">Guardian: {s.guardian_name || '—'} {s.guardian_mobile && `| ${s.guardian_mobile}`}</p>
                       </button>
                         {isAdmin && (
@@ -423,8 +498,8 @@ export default function AttendanceTab({ role, onOpenProfile }: Props) {
                         )}
                     </div>
                   ))}
-                  {students.length === 0 && (
-                    <p className="text-xs text-gray-400 text-center py-4">No students yet. Use "Add Student".</p>
+                  {classRoster.length === 0 && (
+                    <p className="text-xs text-gray-400 text-center py-4">No students for Class {klass} yet. Use "Add Student".</p>
                   )}
                 </div>
               </div>
@@ -523,6 +598,11 @@ export default function AttendanceTab({ role, onOpenProfile }: Props) {
                       )}
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
+                      {d.out_time && (
+                        <span className="hidden md:inline text-[10px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-full px-2 py-1">
+                          Out {d.out_time}
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => set({ status: 'present' })}
@@ -545,23 +625,68 @@ export default function AttendanceTab({ role, onOpenProfile }: Props) {
                       >
                         A
                       </button>
-                      <a
-                        href={whatsappUrl(
-                          attendanceAlertMessage({
-                            student_name: d.student_name,
-                            class: klass,
-                            status: d.status,
-                            att_date: attDate,
-                          }),
-                          d.guardian_mobile
-                        )}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-2.5 py-2 rounded-lg transition whitespace-nowrap"
-                        title="Send WhatsApp to Guardian"
-                      >
-                        <Share2 size={12} /> <span className="hidden sm:inline">WhatsApp Guardian</span><span className="sm:hidden">WhatsApp</span>
-                      </a>
+                      {d.status === 'present' && (
+                        <>
+                          <a
+                            href={whatsappUrl(
+                              departureMessage({
+                                student_name: d.student_name,
+                                class: klass,
+                                guardian_name: d.guardian_name,
+                                out_time: d.out_time || nowTime(),
+                                att_date: attDate,
+                              }),
+                              d.guardian_mobile
+                            )}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={() => handleDeparture(d)}
+                            className={`flex items-center gap-1 text-white text-xs font-semibold px-2.5 py-2 rounded-lg transition whitespace-nowrap ${
+                              d.out_time ? 'bg-blue-400' : 'bg-blue-600 hover:bg-blue-700'
+                            }`}
+                            title={d.out_time ? `Departed at ${d.out_time} — tap to re-send WhatsApp` : 'Record departure & send WhatsApp to Guardian'}
+                          >
+                            <LogOut size={12} /> <span className="hidden sm:inline">Departure / Out</span><span className="sm:hidden">Out</span>
+                          </a>
+                          <a
+                            href={whatsappUrl(
+                              attendanceAlertMessage({
+                                student_name: d.student_name,
+                                class: klass,
+                                status: d.status,
+                                att_date: attDate,
+                                in_time: d.in_time || nowTime(),
+                              }),
+                              d.guardian_mobile
+                            )}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-2.5 py-2 rounded-lg transition whitespace-nowrap"
+                            title="Send arrival WhatsApp to Guardian"
+                          >
+                            <Share2 size={12} /> <span className="hidden sm:inline">Arrival</span>
+                          </a>
+                        </>
+                      )}
+                      {d.status === 'absent' && (
+                        <a
+                          href={whatsappUrl(
+                            attendanceAlertMessage({
+                              student_name: d.student_name,
+                              class: klass,
+                              status: d.status,
+                              att_date: attDate,
+                            }),
+                            d.guardian_mobile
+                          )}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-2.5 py-2 rounded-lg transition whitespace-nowrap"
+                          title="Send absence WhatsApp to Guardian"
+                        >
+                          <Share2 size={12} /> <span className="hidden sm:inline">WhatsApp Guardian</span><span className="sm:hidden">WhatsApp</span>
+                        </a>
+                      )}
                     </div>
                   </div>
                 );
