@@ -1,7 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
-import { School, KeyRound, Loader2, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { School, KeyRound, Loader2, ArrowRight, AlertCircle, Eye, EyeOff, Download } from 'lucide-react';
 import { type Role } from '@/types/receipt';
 import { fetchSettings } from '@/lib/settings';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 interface Props {
   onLogin: (role: Role) => void;
@@ -16,6 +21,34 @@ export default function Login({ onLogin }: Props) {
   const [clickCount, setClickCount] = useState(0);
   const [unlockHint, setUnlockHint] = useState(false);
   const [syncWarning, setSyncWarning] = useState('');
+  const [installEvt, setInstallEvt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installed, setInstalled] = useState(false);
+
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setInstallEvt(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setInstalled(true);
+      setInstallEvt(null);
+    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    if (window.matchMedia('(display-mode: standalone)').matches) setInstalled(true);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const handleInstall = useCallback(async () => {
+    if (!installEvt) return;
+    await installEvt.prompt();
+    const choice = await installEvt.userChoice;
+    if (choice.outcome === 'accepted') setInstalled(true);
+    setInstallEvt(null);
+  }, [installEvt]);
 
   useEffect(() => {
     if (clickCount === 0) return;
@@ -164,6 +197,19 @@ export default function Login({ onLogin }: Props) {
             <div className="mt-4 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-center text-xs text-amber-700">
               {syncWarning}
             </div>
+          )}
+
+          {!installed && (
+            <button
+              type="button"
+              onClick={handleInstall}
+              disabled={!installEvt}
+              className="mt-4 w-full flex items-center justify-center gap-2 border-2 border-red-200 bg-red-50 hover:bg-red-100 disabled:opacity-50 disabled:cursor-not-allowed text-red-700 font-semibold px-5 py-3 rounded-xl text-sm transition"
+              title={installEvt ? 'Install the app on this phone' : 'Use your browser menu: Add to Home Screen'}
+            >
+              <Download size={16} />
+              {installEvt ? 'Install App on Phone' : 'Install via browser menu (Add to Home Screen)'}
+            </button>
           )}
 
           <div className="mt-5 pt-5 border-t border-gray-100">

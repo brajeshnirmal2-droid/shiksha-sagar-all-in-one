@@ -183,12 +183,12 @@ export async function fetchStudents(): Promise<StudentRecord[]> {
     if (rows.length > 0) {
       const parsed = JSON.parse(rows[0].months || '[]') as StudentRecord[];
       lsSet(LS_STUDENTS, parsed);
-      return parsed;
+      return filterExcluded(parsed);
     }
   } catch {
     // cloud unreachable — use the local mirror
   }
-  return lsGet<StudentRecord[]>(LS_STUDENTS, []);
+  return filterExcluded(lsGet<StudentRecord[]>(LS_STUDENTS, []));
 }
 
 export async function upsertStudent(
@@ -231,6 +231,46 @@ export function normClass(c: string): string {
 
 export function sameClass(a: string, b: string): boolean {
   return normClass(a) === normClass(b);
+}
+
+// ---------- Hidden exclusion list (deleted students) ----------
+// Deleting a student must be permanent: old receipts and saved attendance
+// would otherwise re-add them to the class list on every load. Excluded
+// (name, class) keys live in their own hidden sync row (-9004).
+export const SYNC_BILL_EXCL = '-9004';
+const SYNC_EXCL = '__SYNC__excluded';
+const LS_EXCL = 'ssa_sync_excluded_v1';
+
+export function exclusionKeyOf(name: string, standard: string): string {
+  return `${normClass(standard)}|${name.trim().toLowerCase()}`;
+}
+
+function filterExcluded(list: StudentRecord[]): StudentRecord[] {
+  const excl = new Set(lsGet<string[]>(LS_EXCL, []));
+  return list.filter((s) => !excl.has(exclusionKeyOf(s.name, s.standard)));
+}
+
+export async function fetchExcludedKeys(): Promise<string[]> {
+  try {
+    const rows = await readSyncRows(SYNC_BILL_EXCL);
+    if (rows.length > 0) {
+      const parsed = JSON.parse(rows[0].months || '[]') as string[];
+      lsSet(LS_EXCL, parsed);
+      return parsed;
+    }
+  } catch {
+    // cloud unreachable — use the local mirror
+  }
+  return lsGet<string[]>(LS_EXCL, []);
+}
+
+export async function addExcludedKey(key: string): Promise<void> {
+  const list = lsGet<string[]>(LS_EXCL, []);
+  if (!list.includes(key)) {
+    list.push(key);
+    lsSet(LS_EXCL, list);
+  }
+  await writeSyncRow(SYNC_BILL_EXCL, SYNC_EXCL, ROSTER_DATE, JSON.stringify(lsGet<string[]>(LS_EXCL, [])), 'Student exclusion sync failed');
 }
 
 // ---------- Teacher attendance (Step A) ----------

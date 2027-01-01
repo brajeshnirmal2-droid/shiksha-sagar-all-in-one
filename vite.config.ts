@@ -12,7 +12,7 @@ export default defineConfig({
       includeAssets: ['icon.svg'],
       manifest: {
         name: 'Shiksha Sagar Academy',
-        short_name: 'SSA Receipts',
+        short_name: 'SSA School',
         description: 'School Fee Receipt & Dashboard Management System',
         theme_color: '#b91c1c',
         background_color: '#ffffff',

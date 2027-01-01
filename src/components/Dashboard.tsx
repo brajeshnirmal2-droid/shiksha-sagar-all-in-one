@@ -1,11 +1,11 @@
 import { useState, useMemo, useCallback } from 'react';
 import {
   Search, Trash2, Eye, TrendingUp, Calendar, Wallet,
-  CreditCard, IndianRupee, Receipt as ReceiptIcon, AlertCircle, Pencil, Users, Share2, AlertTriangle, CheckCircle2, X, Printer,
+  CreditCard, IndianRupee, Receipt as ReceiptIcon, AlertCircle, Pencil, Users, Share2, AlertTriangle, CheckCircle2, X, Printer, Sparkles,
 } from 'lucide-react';
 import { type Receipt, type Role, formatCurrency, formatDate, STANDARDS } from '@/types/receipt';
 import { supabase } from '@/lib/supabase';
-import { computeStudents, duesOf, receiptMessage, duesReminderMessage, whatsappUrl } from '@/lib/students';
+import { computeStudents, duesOf, receiptMessage, duesReminderMessage, whatsappUrl, isTaggedNewAdmission } from '@/lib/students';
 import ReceiptPreview from './ReceiptPreview';
 
 interface Props {
@@ -59,7 +59,17 @@ export default function Dashboard({ receipts, role, onDeleted, onEdit, onOpenPro
       .filter((s) => s.pendingDues > 0)
       .reduce((s, st) => s + st.pendingDues, 0);
 
-    return { todayTotal, todayCash, todayOnline, todayCount: todayReceipts.length, monthly, grandTotal, totalPending };
+    const newAdm = receipts.filter((r) => isTaggedNewAdmission(r.months));
+    const newAdmTotal = newAdm.reduce((s, r) => s + (r.amount_paid || 0), 0);
+    const newAdmCash = newAdm
+      .filter((r) => r.payment_mode === 'cash')
+      .reduce((s, r) => s + (r.amount_paid || 0), 0);
+    const newAdmOnline = newAdm
+      .filter((r) => r.payment_mode === 'online')
+      .reduce((s, r) => s + (r.amount_paid || 0), 0);
+
+    return { todayTotal, todayCash, todayOnline, todayCount: todayReceipts.length, monthly, grandTotal, totalPending,
+      newAdmCount: newAdm.length, newAdmTotal, newAdmCash, newAdmOnline };
   }, [receipts, todayStr]);
 
   const students = useMemo(() => computeStudents(receipts), [receipts]);
@@ -177,6 +187,47 @@ export default function Dashboard({ receipts, role, onDeleted, onEdit, onOpenPro
             </div>
             <p className="text-2xl font-bold text-gray-800">{formatCurrency(stats.grandTotal)}</p>
             <p className="text-xs text-gray-400 mt-1">{receipts.length} total receipts</p>
+          </div>
+        </div>
+      </div>
+
+      {/* New Admission Summary */}
+      <div>
+        <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+          <Sparkles size={15} /> New Admissions
+        </h2>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="bg-gradient-to-br from-purple-600 to-purple-700 text-white rounded-xl p-4 shadow-sm">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs opacity-80 uppercase font-medium">Total Admissions</span>
+              <Sparkles size={16} className="opacity-60" />
+            </div>
+            <p className="text-2xl font-bold">{stats.newAdmCount}</p>
+            <p className="text-xs opacity-70 mt-1">tagged receipts</p>
+          </div>
+          <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-gray-500 uppercase font-medium">Admission Collection</span>
+              <IndianRupee size={16} className="text-gray-300" />
+            </div>
+            <p className="text-2xl font-bold text-gray-800">{formatCurrency(stats.newAdmTotal)}</p>
+            <p className="text-xs text-gray-400 mt-1">All modes</p>
+          </div>
+          <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-gray-500 uppercase font-medium">Admission Cash</span>
+              <Wallet size={16} className="text-gray-300" />
+            </div>
+            <p className="text-2xl font-bold text-gray-800">{formatCurrency(stats.newAdmCash)}</p>
+            <p className="text-xs text-gray-400 mt-1">Offline</p>
+          </div>
+          <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-gray-500 uppercase font-medium">Admission Online</span>
+              <CreditCard size={16} className="text-gray-300" />
+            </div>
+            <p className="text-2xl font-bold text-gray-800">{formatCurrency(stats.newAdmOnline)}</p>
+            <p className="text-xs text-gray-400 mt-1">Online</p>
           </div>
         </div>
       </div>

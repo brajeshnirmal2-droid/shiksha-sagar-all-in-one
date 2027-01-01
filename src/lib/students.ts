@@ -126,3 +126,41 @@ export function duesReminderMessage(s: StudentSummary): string {
 export function whatsappUrl(text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
+
+// ---------- New Admission tag & siblings ----------
+// Both live inside existing text columns (months / student_name) so no new
+// top-level column is ever needed in Supabase.
+export const NEW_ADMISSION_TAG = '[NEW ADMISSION]';
+
+export function isTaggedNewAdmission(months: string): boolean {
+  return (months || '').toUpperCase().includes(NEW_ADMISSION_TAG);
+}
+
+export interface SiblingEntry {
+  label: string; // (A), (B), (C)
+  name: string;
+  standard: string;
+}
+
+// Student names support sibling entries like "(A) Nitesh - III (B) Riya - Nur".
+// Plain names (no sibling markers) parse as a single unnamed entry.
+export function parseSiblings(raw: string): SiblingEntry[] {
+  const out: SiblingEntry[] = [];
+  const re = /\(([A-Z])\)\s*([^()]+?)\s*(?:-\s*([^()]+?)\s*)?(?=\([A-Z]\)|$)/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(raw || '')) !== null) {
+    const name = (m[2] || '').trim();
+    if (name) out.push({ label: `(${m[1].toUpperCase()})`, name, standard: (m[3] || '').trim() });
+  }
+  if (out.length === 0 && (raw || '').trim()) {
+    out.push({ label: '(A)', name: raw.trim(), standard: '' });
+  }
+  return out;
+}
+
+export function composeStudentName(entries: SiblingEntry[]): string {
+  return entries
+    .filter((e) => e.name.trim())
+    .map((e) => `${e.label} ${e.name.trim()} - ${e.standard || ''}`.replace(/ - $/, ''))
+    .join(' ');
+}

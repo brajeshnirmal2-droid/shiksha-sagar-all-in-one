@@ -2,13 +2,18 @@ import { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   Plus, Save, Eye, X, User, GraduationCap, CalendarDays,
   Wallet, CreditCard, Receipt as ReceiptIcon, IndianRupee, AlertTriangle, CheckCircle2,
+  UserPlus, Sparkles,
 } from 'lucide-react';
 import {
   type ReceiptInput, type Receipt, PARTICULAR_FIELDS, STANDARDS, MONTHS,
   emptyReceiptInput, calculateTotal, formatCurrency, receiptInputToLive,
 } from '@/types/receipt';
 import { supabase } from '@/lib/supabase';
-import { studentPendingBefore } from '@/lib/students';
+import {
+  studentPendingBefore, NEW_ADMISSION_TAG, parseSiblings, composeStudentName,
+  type SiblingEntry,
+} from '@/lib/students';
+import { upsertStudent, fetchStudents } from '@/lib/attendance';
 import { saveSignature, loadSignature } from '@/lib/signatures';
 import SignaturePad from './SignaturePad';
 import ReceiptPreview from './ReceiptPreview';
@@ -34,6 +39,7 @@ export default function ReceiptForm({ receipts, collectPrefill, onSaved, editing
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [signature, setSignature] = useState<string | null>(null);
+  const [siblings, setSiblings] = useState<SiblingEntry[]>([]);
 
   const prevPending = useMemo(
     () => studentPendingBefore(receipts, form.student_name, editingReceipt?.id),
@@ -44,6 +50,7 @@ export default function ReceiptForm({ receipts, collectPrefill, onSaved, editing
     if (editingReceipt) {
       const { id, created_at, ...rest } = editingReceipt;
       setForm(rest);
+      setSiblings(parseSiblings(rest.student_name).slice(1));
       setSignature(loadSignature(editingReceipt.bill_no));
       return;
     }
@@ -55,12 +62,31 @@ export default function ReceiptForm({ receipts, collectPrefill, onSaved, editing
         standard: collectPrefill.standard,
         guardian_name: collectPrefill.guardianName,
       });
+      setSiblings([]);
       setSignature(null);
       return;
     }
     setForm(emptyReceiptInput());
+    setSiblings([]);
     setSignature(null);
   }, [editingReceipt, collectPrefill]);
+
+  // Sync the composed sibling list into the student_name text field that
+  // actually reaches the database — no new columns required.
+  useEffect(() => {
+    const first = parseSiblings(form.student_name)[0];
+    const leadName = siblings.length > 0 && first ? `${first.label} ${first.name}` : form.student_name;
+    const composed = siblings.length > 0
+      ? composeStudentName([
+          { label: '(A)', name: first?.name || '', standard: form.standard },
+          ...siblings.map((s) => ({ ...s, standard: s.standard || form.standard })),
+        ])
+      : leadName;
+    if (composed !== form.student_name) {
+      setForm((prev) => ({ ...prev, student_name: composed }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siblings]);
 
   const total = useMemo(() => calculateTotal(form), [form]);
 
@@ -104,6 +130,21 @@ export default function ReceiptForm({ receipts, collectPrefill, onSaved, editing
     updateField('due_months', next.join(', '));
   };
 
+  const toggleNewAdmission = () => {
+    const has = form.months.toUpperCase().includes(NEW_ADMISSION_TAG);
+    const months = form.months
+      .split(',')
+      .map((m) => m.trim())
+      .filter((m) => m && m.toUpperCase() !== NEW_ADMISSION_TAG);
+    updateField('months', has ? months.join(', ') : [...months, NEW_ADMISSION_TAG].join(', '));
+  };
+
+  const addSibling = () => {
+    const label = siblings.length === 0 ? '(B)' : siblings.length === 1 ? '(C)' : null;
+    if (!label) return;
+    setSiblings((prev) => [...prev, { label, name: '', standard: form.standard }]);
+  };
+
   const handleSave = async () => {
     setError('');
     setSuccess('');
@@ -129,6 +170,49 @@ export default function ReceiptForm({ receipts, collectPrefill, onSaved, editing
     // The live table has no collector_signature column — keep the image on
     // this device (keyed by bill no) and send only verified columns.
     saveSignature(form.bill_no, signature);
+
+    // Each sibling lands in their own class's Attendance roster immediately.
+    try {
+      const entries = parseSiblings(form.student_name);
+      if (entries.length > 1 || entries.some((e) => e.standard)) {
+        const existingRoster = await fetchStudents();
+        for (const e of entries) {
+          const standard = e.standard || form.standard;
+          const dup = existingRoster.some(
+            (s) =>
+              s.name.trim().toLowerCase() === e.name.trim().toLowerCase() && s.standard === standard
+          );
+          if (!dup && e.name.trim() && standard) {
+            await upsertStudent({
+              id: '',
+              name: e.name,
+              standard,
+              guardian_name: form.guardian_name,
+              guardian_mobile: '',
+            });
+          }
+        }
+      } else if (form.student_name.trim() && form.standard) {
+        const existingRoster = await fetchStudents();
+        const dup = existingRoster.some(
+          (s) =>
+            s.name.trim().toLowerCase() === form.student_name.trim().toLowerCase() &&
+            s.standard === form.standard
+        );
+        if (!dup) {
+          await upsertStudent({
+            id: '',
+            name: form.student_name,
+            standard: form.standard,
+            guardian_name: form.guardian_name,
+            guardian_mobile: '',
+          });
+        }
+      }
+    } catch {
+      // roster auto-sync is best-effort; the receipt itself must still save
+    }
+
     const payload = receiptInputToLive({ ...form, total_amount: total });
 
     if (editingReceipt) {
@@ -155,12 +239,14 @@ export default function ReceiptForm({ receipts, collectPrefill, onSaved, editing
     onSaved();
     if (!editingReceipt) {
       setForm(emptyReceiptInput());
+      setSiblings([]);
     }
     setTimeout(() => setSuccess(''), 3000);
   };
 
   const handleClear = () => {
     setForm(emptyReceiptInput());
+    setSiblings([]);
     setSignature(null);
     onClearEdit();
     setError('');
@@ -300,12 +386,25 @@ export default function ReceiptForm({ receipts, collectPrefill, onSaved, editing
         </div>
       )}
 
-      {/* Fees Paid for Month(s) */}
+      {/* New Admission + Fees Paid for Month(s) */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          <CalendarDays size={14} className="inline mr-1 -mt-0.5" />
-          Fees Paid for Month(s)
-        </label>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <label className="text-sm font-medium text-gray-700">
+            <CalendarDays size={14} className="inline mr-1 -mt-0.5" />
+            Fees Paid for Month(s)
+          </label>
+          <button
+            type="button"
+            onClick={toggleNewAdmission}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+              form.months.toUpperCase().includes(NEW_ADMISSION_TAG)
+                ? 'bg-purple-600 text-white shadow-sm'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            }`}
+          >
+            <Sparkles size={13} /> New Admission
+          </button>
+        </div>
         <div className="flex flex-wrap gap-2">
           {MONTHS.map((m) => {
             const selected = form.months.split(',').map((s) => s.trim()).includes(m);
@@ -326,6 +425,55 @@ export default function ReceiptForm({ receipts, collectPrefill, onSaved, editing
           })}
         </div>
       </div>
+
+      {/* Siblings on the same bill */}
+      {siblings.map((sib, i) => (
+        <div key={sib.label} className="bg-blue-50 border border-blue-200 rounded-xl p-3">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-xs font-semibold text-blue-800 flex items-center gap-1">
+              <UserPlus size={13} /> Sibling {sib.label} — same Bill No.
+            </p>
+            <button
+              type="button"
+              onClick={() => setSiblings((prev) => prev.filter((_, j) => j !== i))}
+              className="text-blue-400 hover:text-red-600"
+            >
+              <X size={14} />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input
+              type="text"
+              value={sib.name}
+              onChange={(e) =>
+                setSiblings((prev) => prev.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))
+              }
+              placeholder={`Sibling ${sib.label} name`}
+              className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
+            />
+            <select
+              value={sib.standard}
+              onChange={(e) =>
+                setSiblings((prev) => prev.map((x, j) => (j === i ? { ...x, standard: e.target.value } : x)))
+              }
+              className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm bg-white focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
+            >
+              {STANDARDS.map((st) => (
+                <option key={st} value={st}>{st}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      ))}
+      {siblings.length < 2 && (
+        <button
+          type="button"
+          onClick={addSibling}
+          className="flex items-center gap-1.5 text-sm font-semibold text-blue-700 hover:text-blue-800 transition"
+        >
+          <UserPlus size={15} /> Add Sibling {siblings.length === 0 ? '(B)' : '(C)'}
+        </button>
+      )}
 
       {/* Pending Dues for Month(s) */}
       <div>

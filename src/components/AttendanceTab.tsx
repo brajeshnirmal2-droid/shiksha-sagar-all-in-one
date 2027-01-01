@@ -9,10 +9,13 @@ import { type Receipt, type Role, STANDARDS, formatDate } from '@/types/receipt'
 import {
   type StudentRecord, type TeacherAttendance, type StudentAttendance,
   type AttendanceStatus, fetchStudents, upsertStudent, deleteStudent,
+  fetchExcludedKeys, addExcludedKey, exclusionKeyOf,
   fetchTeacherAttendance, saveTeacherAttendance, fetchStudentAttendance,
   saveStudentAttendance, deleteStudentAttendance, attendanceAlertMessage,
   departureMessage, normClass, sameClass, whatsappUrl,
 } from '@/lib/attendance';
+import { parseSiblings } from '@/lib/students';
+import { supabase } from '@/lib/supabase';
 
 interface Props {
   role: Role;
@@ -45,6 +48,8 @@ export default function AttendanceTab({ role, receipts, onOpenProfile }: Props) 
   const [klass, setKlass] = useState(STANDARDS[0]);
   const [teacherName, setTeacherName] = useState('');
   const [isSubstitute, setIsSubstitute] = useState(false);
+  const [absentTeacher, setAbsentTeacher] = useState('');
+  const [substituteTeacher, setSubstituteTeacher] = useState('');
   const [note, setNote] = useState('');
   const [unlocking, setUnlocking] = useState(false);
 
@@ -63,7 +68,13 @@ export default function AttendanceTab({ role, receipts, onOpenProfile }: Props) 
 
   // Admin roster editor
   const [editingStudent, setEditingStudent] = useState<Omit<StudentRecord, 'created_at'> | null>(null);
+  const [editingOriginal, setEditingOriginal] = useState<StudentRecord | null>(null);
+  const [confirmDeleteStudent, setConfirmDeleteStudent] = useState<StudentRecord | null>(null);
   const [showRoster, setShowRoster] = useState(false);
+
+  useEffect(() => {
+    fetchExcludedKeys();
+  }, []);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -100,6 +111,7 @@ export default function AttendanceTab({ role, receipts, onOpenProfile }: Props) 
     const map = new Map<string, { record: StudentRecord; auto: boolean }>();
     const keyOf = (name: string, standard: string) =>
       `${normClass(standard)}|${name.trim().toLowerCase()}`;
+    // Roster entries win: auto-discovered rows never override a saved record.
     for (const s of students) {
       const k = keyOf(s.name, s.standard);
       if (!map.has(k)) map.set(k, { record: s, auto: false });
@@ -166,7 +178,9 @@ export default function AttendanceTab({ role, receipts, onOpenProfile }: Props) 
         class: klass,
         teacher_name: teacherName,
         is_substitute: isSubstitute,
-        note: note.trim(),
+        note: isSubstitute
+          ? `Absent: ${absentTeacher.trim() || '—'} | Substitute: ${substituteTeacher.trim() || teacherName.trim()}`
+          : note.trim(),
       });
       setUnlocked(record);
     } catch (e) {
@@ -237,6 +251,10 @@ export default function AttendanceTab({ role, receipts, onOpenProfile }: Props) 
       .catch(() => {});
   };
 
+  // Rapid WhatsApp queue: one tap per guardian, in roster order.
+  const [waQueueIdx, setWaQueueIdx] = useState<number | null>(null);
+  const [waSentCount, setWaSentCount] = useState(0);
+
   const filteredDraft = useMemo(() => {
     const q = search.toLowerCase().trim();
     if (!q) return draft;
@@ -250,6 +268,38 @@ export default function AttendanceTab({ role, receipts, onOpenProfile }: Props) 
   const presentCount = draft.filter((d) => d.status === 'present').length;
   const absentCount = draft.length - presentCount;
 
+  const waHref = useMemo(() => {
+    if (waQueueIdx === null) return '';
+    const d = filteredDraft[waQueueIdx];
+    if (!d || d.status !== 'present') return '';
+    return whatsappUrl(
+      departureMessage({
+        student_name: d.student_name,
+        class: klass,
+        guardian_name: d.guardian_name,
+        out_time: d.out_time || nowTime(),
+        att_date: attDate,
+      }),
+      d.guardian_mobile
+    );
+  }, [waQueueIdx, filteredDraft, klass, attDate]);
+
+  const openWaQueue = () => {
+    const next = filteredDraft.findIndex((d) => d.status === 'present');
+    setWaQueueIdx(next >= 0 ? next : null);
+  };
+
+  const advanceWaQueue = () => {
+    if (waQueueIdx === null) return;
+    const current = filteredDraft[waQueueIdx];
+    if (current) handleDeparture(current);
+    setWaSentCount((c) => c + 1);
+    const next = filteredDraft.findIndex(
+      (d, i) => i > waQueueIdx && d.status === 'present'
+    );
+    setWaQueueIdx(next >= 0 ? next : null);
+  };
+
   const handleSaveStudent = async () => {
     if (!editingStudent) return;
     if (!editingStudent.name.trim()) {
@@ -258,18 +308,60 @@ export default function AttendanceTab({ role, receipts, onOpenProfile }: Props) 
     }
     setError('');
     try {
+      // Class change: update matching receipts so fees history follows the
+      // student to the new class (roster-only records have no receipt rows).
+      if (editingOriginal && editingOriginal.id && normClass(editingOriginal.standard) !== normClass(editingStudent.standard)) {
+        await supabase
+          .from('receipts')
+          .update({ class: editingStudent.standard })
+          .eq('student_name', editingOriginal.name)
+          .eq('class', editingOriginal.standard);
+      }
       await upsertStudent(editingStudent);
+      // Keep sibling-derived roster entries in step when a name changes.
+      if (editingOriginal && editingOriginal.name.trim().toLowerCase() !== editingStudent.name.trim().toLowerCase()) {
+        const rows = await supabase
+          .from('receipts')
+          .select('id, student_name, class')
+          .ilike('student_name', `%${editingOriginal.name}%`);
+        if (!rows.error) {
+          for (const r of rows.data || []) {
+            const rec = r as unknown as { id: string; student_name: string; class: string };
+            const sibs = parseSiblings(rec.student_name);
+            const updated = sibs.map((s) =>
+              s.name.trim().toLowerCase() === editingOriginal.name.trim().toLowerCase()
+                ? { ...s, name: editingStudent.name.trim() }
+                : s
+            );
+            const changed = updated.some((s, i) => s.name !== sibs[i].name);
+            if (changed) {
+              await supabase
+                .from('receipts')
+                .update({ student_name: rec.student_name.replace(editingOriginal.name, editingStudent.name.trim()) })
+                .eq('id', rec.id);
+            }
+          }
+        }
+      }
       setEditingStudent(null);
+      setEditingOriginal(null);
       setStudents(await fetchStudents());
+      await loadAll();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save student.');
     }
   };
 
-  const handleDeleteStudent = async (id: string) => {
+  const handleDeleteStudent = async (s: StudentRecord) => {
+    setError('');
     try {
-      await deleteStudent(id);
+      if (s.id) await deleteStudent(s.id);
+      // Permanent exclusion: old receipts / saved marks must not resurrect
+      // this student in the class list on future loads.
+      await addExcludedKey(exclusionKeyOf(s.name, s.standard));
+      setConfirmDeleteStudent(null);
       setStudents(await fetchStudents());
+      await loadAll();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not delete student.');
     }
@@ -279,7 +371,8 @@ export default function AttendanceTab({ role, receipts, onOpenProfile }: Props) 
     setError('');
     try {
       await deleteStudentAttendance(id);
-      setHistory(await fetchStudentAttendance([attDate]));
+      setHistory(await fetchStudentAttendance());
+      await loadAll();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not delete attendance record.');
     }
@@ -364,13 +457,22 @@ export default function AttendanceTab({ role, receipts, onOpenProfile }: Props) 
             Acting as Substitute Teacher
           </label>
           {isSubstitute && (
-            <input
-              type="text"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Note: which teacher is absent? (optional)"
-              className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
-            />
+            <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={absentTeacher}
+                onChange={(e) => setAbsentTeacher(e.target.value)}
+                placeholder="Absent Class Teacher"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
+              />
+              <input
+                type="text"
+                value={substituteTeacher}
+                onChange={(e) => setSubstituteTeacher(e.target.value)}
+                placeholder="Substitute Teacher"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-red-500 focus:ring-2 focus:ring-red-100 outline-none transition"
+              />
+            </div>
           )}
         </div>
 
@@ -443,6 +545,46 @@ export default function AttendanceTab({ role, receipts, onOpenProfile }: Props) 
               </button>
             </div>
 
+            {/* Rapid WhatsApp queue */}
+            {presentCount > 0 && (
+              <div className="flex flex-wrap items-center gap-2 mb-3 bg-blue-50 border border-blue-200 rounded-xl px-3 py-2">
+                {waQueueIdx !== null && waHref ? (
+                  <>
+                    <a
+                      href={waHref}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={advanceWaQueue}
+                      className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"
+                    >
+                      <Share2 size={14} /> Send Next Guardian →
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setWaQueueIdx(null)}
+                      className="text-xs font-semibold text-blue-700 hover:text-blue-900 underline"
+                    >
+                      Stop
+                    </button>
+                    <p className="text-xs text-blue-700">
+                      Now: {filteredDraft[waQueueIdx]?.student_name}
+                    </p>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={openWaQueue}
+                    className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"
+                  >
+                    <Share2 size={14} /> Send Next Guardian →
+                  </button>
+                )}
+                <span className="inline-flex items-center gap-1 bg-white border border-blue-200 text-blue-700 text-xs font-bold px-2.5 py-1 rounded-full">
+                  Sent ✓ {waSentCount}
+                </span>
+              </div>
+            )}
+
             {showRoster && (
               <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 mb-4 space-y-2">
                 <div className="flex items-center justify-between">
@@ -482,14 +624,17 @@ export default function AttendanceTab({ role, receipts, onOpenProfile }: Props) 
                           <>
                             <button
                               type="button"
-                              onClick={() => setEditingStudent({ id: s.id, name: s.name, standard: s.standard, guardian_name: s.guardian_name, guardian_mobile: s.guardian_mobile })}
+                              onClick={() => {
+                                setEditingStudent({ id: s.id, name: s.name, standard: s.standard, guardian_name: s.guardian_name, guardian_mobile: s.guardian_mobile });
+                                setEditingOriginal(s);
+                              }}
                               className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
                             >
                               <Pencil size={13} />
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleDeleteStudent(s.id)}
+                              onClick={() => setConfirmDeleteStudent(s)}
                               className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
                             >
                               <Trash2 size={13} />
@@ -720,6 +865,38 @@ export default function AttendanceTab({ role, receipts, onOpenProfile }: Props) 
           </>
         )}
       </div>
+
+      {/* Delete student confirmation */}
+      {confirmDeleteStudent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+          <div className="bg-white rounded-xl shadow-xl max-w-sm w-full p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="flex items-center justify-center w-10 h-10 bg-red-100 rounded-full">
+                <Trash2 size={20} className="text-red-600" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-800">Delete {confirmDeleteStudent.name}?</h3>
+            </div>
+            <p className="text-sm text-gray-500 mb-5">
+              The student is removed from Class {confirmDeleteStudent.standard} permanently — old receipts and saved
+              attendance marks stay intact, but the student will no longer appear in class lists.
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setConfirmDeleteStudent(null)}
+                className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium px-4 py-2.5 rounded-lg text-sm transition"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => handleDeleteStudent(confirmDeleteStudent)}
+                className="flex-1 bg-red-600 hover:bg-red-700 text-white font-medium px-4 py-2.5 rounded-lg text-sm transition"
+              >
+                Delete Permanently
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Today's class log */}
       {unlocked && classHistory.length > 0 && (
